@@ -1,0 +1,75 @@
+<section>
+<h1 class="nobreak" style="page-break-before:always"><span class="num">阅读指南</span>本书的符号、术语与图示约定</h1>
+
+<p class="lead">为保证"书"与"系统"之间表述一致，本书对界面名称、按键、路径、提示信息统一了书写方式。阅读正文前花三分钟熟悉本页约定，可以减少大量歧义。</p>
+
+<h2>一、排版约定</h2>
+<div class="tabletitle">表 0-2　本书排版与符号约定</div>
+<table>
+  <thead><tr><th style="width:38mm">样式</th><th style="width:46mm">示例</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td>直角引号</td><td>「开始练习」「交卷并查看结果」</td><td>系统界面上可点击的按钮、菜单、标签页名称</td></tr>
+    <tr><td>加粗</td><td><strong>即时判题</strong></td><td>关键概念、需要特别注意的设置项</td></tr>
+    <tr><td>等宽字体</td><td><code>ovs-ofctl dump-flows s1</code></td><td>命令、代码、文件名、URL、JSON 字段</td></tr>
+    <tr><td>按键样式</td><td><span class="kbd">Ctrl</span> + <span class="kbd">S</span></td><td>键盘按键组合，按顺序同时按下</td></tr>
+    <tr><td>斜体红字</td><td><em>不要跳过</em></td><td>易错点、风险提示，跳过往往导致返工</td></tr>
+    <tr><td>路径斜杠</td><td>「概览」→「数据分析」</td><td>操作路径，箭头右侧为下一步</td></tr>
+    <tr><td>编号步骤</td><td>①②③</td><td>必须按顺序执行的连续操作</td></tr>
+  </tbody>
+</table>
+
+<h2>二、四类提示框</h2>
+<p>正文中会出现四种底色不同的提示框，含义如下：</p>
+<div class="note"><b>说明</b>对操作背景、原理或术语的补充解释，读一遍有助于理解"为什么这样做"。</div>
+<div class="tip"><b>技巧</b>提高效率的做法、快捷键、批量处理方式，属于"知道了能省时间"的内容。</div>
+<div class="warn"><b>注意</b>操作前必须确认的前提条件，例如数据会被覆盖、需要先备份等。</div>
+<div class="danger"><b>警告</b>可能导致数据丢失或系统不可用的操作，执行前务必三思。</div>
+
+<h2>三、界面术语对照</h2>
+<p>SDN 领域的中英文术语混用十分普遍，本书在正文中统一采用下表左列的写法，括号内为系统中可能出现的其他表述，便于对照。</p>
+<div class="tabletitle">表 0-3　常用界面与领域术语对照</div>
+<table>
+  <thead><tr><th style="width:46mm">本书用法</th><th style="width:52mm">其他常见表述</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>概览</td><td>首页、仪表盘（Dashboard）</td><td>登录后的第一个页面，汇总学习数据与快捷入口</td></tr>
+    <tr><td>练习</td><td>刷题、答题、测试</td><td>一次连续的作答过程，包含若干题目</td></tr>
+    <tr><td>题目 / 试题</td><td>Question、Item</td><td>题库中的最小单位，具有唯一编号</td></tr>
+    <tr><td>知识点标签</td><td>Tag、考点</td><td>题目的分类标识，如「流表结构」「VXLAN」</td></tr>
+    <tr><td>解析</td><td>答案解析、Explanation</td><td>作答后显示的正确理由与知识延伸</td></tr>
+    <tr><td>错题本</td><td>错题集、Wrong Book</td><td>答错题目的集合，连续答对 2 次自动移出</td></tr>
+    <tr><td>掌握</td><td>已掌握、Mastered</td><td>同一题累计答对 2 次且当前不在错题本中</td></tr>
+    <tr><td>控制平面 / 数据平面</td><td>控制面／转发面／数据面</td><td>本书统一使用"平面"，引用规范原文时保留原表述</td></tr>
+    <tr><td>流表项</td><td>流表条目、Flow Entry</td><td>OpenFlow 交换机中的一条匹配—动作规则</td></tr>
+    <tr><td>南向接口 / 北向接口</td><td>SBI／NBI</td><td>控制器与设备／控制器与应用之间的接口</td></tr>
+  </tbody>
+</table>
+
+<h2>四、截图与图表</h2>
+<p>为便于在纸质页面上辨认，书中截图按页面宽度等比缩放，界面中的小字号文本可能略模糊；关键区域在正文中以文字再次说明，不依赖图片传递唯一信息。截图采集环境为：1440×900 视口、devicePixelRatio = 2、Chrome 126，浅色主题（标注深色主题的图除外）。</p>
+<p>图表统一编号：图按"章-序号"编号（如"图 4-3"表示第 4 章第 3 幅图），表按"章-序号"编号（如"表 7-2"）。附录中的表以"A-1""B-1"形式编号。全书图表目录见正文之前的「图表目录」。</p>
+
+<h2>五、版本与兼容性说明</h2>
+<p>本书对应系统版本 v2.0（2026 教学版）、题库版本 3.1.0。若读者手中的系统版本与此不同，界面细节（按钮位置、统计卡数量）可能存在差异，但操作逻辑一致。系统在"关于系统"页面显示当前版本号与题库规模，可作为核对依据。</p>
+<div class="warn">
+  <b>关于浏览器</b>
+  系统使用 ES5 语法与 CSS 变量实现，支持 Chrome 90+、Edge 90+、Firefox 88+、Safari 14+。
+  <em>不支持 IE 浏览器</em>；部分国产双核浏览器需切换到"极速模式"。若页面显示错乱，首先检查是否被强制使用了兼容模式。
+</div>
+<h2>六、缩略语表</h2>
+<table>
+  <thead><tr><th style="width:34mm">缩写</th><th>全称 / 释义</th></tr></thead>
+  <tbody>
+    <tr><td>SDN</td><td>Software Defined Networking，软件定义网络</td></tr>
+    <tr><td>OVS</td><td>Open vSwitch，开源虚拟交换机</td></tr>
+    <tr><td>ONOS / ODL</td><td>主流开源控制器（ONOS 分布式 / OpenDaylight 模块化）</td></tr>
+    <tr><td>VXLAN</td><td>Virtual eXtensible LAN，基于 UDP 的二层扩展</td></tr>
+    <tr><td>EVPN</td><td>Ethernet VPN，基于 BGP 的控制平面</td></tr>
+    <tr><td>NFV</td><td>Network Function Virtualization，网络功能虚拟化</td></tr>
+    <tr><td>REST / NBI</td><td>表征状态转移 / 北向接口</td></tr>
+    <tr><td>SBI</td><td>SouthBound Interface，南向接口</td></tr>
+    <tr><td>INT</td><td>In-band Network Telemetry，带内网络测量</td></tr>
+    <tr><td>ECMP / TE</td><td>等价多路径 / 流量工程</td></tr>
+    <tr><td>gNMI</td><td>gRPC Network Management Interface，遥测接口</td></tr>
+  </tbody>
+</table>
+</section>

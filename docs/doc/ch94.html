@@ -1,0 +1,475 @@
+<section>
+<h1><span class="num">附录 F</span>实验指导书（SDN 综合实验）</h1>
+
+<div class="lead">本附录提供 8 个由浅入深的上机实验，覆盖 Mininet、Open vSwitch、OpenFlow、Ryu、ONOS、VXLAN/EVPN、REST 北向编程与综合排障。每个实验给出目的、原理、环境、拓扑、步骤、关键命令、预期现象、验证、常见问题、评分点与思考题，可与本系统第 5、6、10 章题目配套使用。实验报告模板见附录 E。</div>
+
+<h2>F.0　实验安全与通用规范</h2>
+<p>上机前务必遵守以下规范，避免损坏环境或影响他人：</p>
+<ul>
+  <li><strong>权限</strong>：创建网桥、改系统网络均须 <code>sudo</code>；不要在共享服务器上随意操作生产网桥。</li>
+  <li><strong>隔离</strong>：实验在虚拟机或专属实验网进行，禁止把 VXLAN/路由配置写到校园网物理接口。</li>
+  <li><strong>备份</strong>：改动 OVS/路由前记录原配置，便于回滚。</li>
+  <li><strong>资源</strong>：Mininet 拓扑规模适度，避免打满宿主机 CPU/内存。</li>
+  <li><strong>合规</strong>：抓包、遥测仅限教学授权范围，不得触及他人流量。</li>
+</ul>
+<div class="danger"><b>警告</b>严禁在未经授权的网络或设备上执行本附录命令；<code>del-br</code>、<code>del-flows</code> 等删除类操作具有破坏性，执行前必须确认目标。</div>
+
+<h2>F.1　实验一：Mininet 基础与拓扑构建</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>掌握 Mininet 的安装与基本命令，理解其"用进程模拟主机"的原理。</li>
+  <li>能用命令行参数与 Python 脚本构建常见拓扑（线性、树形、自定义）。</li>
+  <li>理解"主机—交换机—链路"的抽象与命名约定。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>Mininet 在单个 Linux 命名空间内用网络命名空间（network namespace）模拟主机，用 veth 对与 Open vSwitch 模拟链路与交换机，从而用一台机器复现多设备网络。控制器通过 OpenFlow 管理 OVS，交换机本身不做智能转发决策。</p>
+<h3>三、实验环境</h3>
+<p>Ubuntu 22.04 + Mininet 2.3 + OVS 2.15；建议 2 核 4 GB 虚拟机。命令行速查见附录 D.3。</p>
+<h3>四、实验拓扑</h3>
+<p>① 线性 4 交换机、每交换接 1 主机的线性拓扑；② 2 层 3 扇出的树形拓扑；③ 自定义"双交换机各接两主机"拓扑。</p>
+<h3>五、实验步骤</h3>
+<ol class="steps">
+  <li>安装：<code>sudo apt install mininet</code>，验证 <code>sudo mn --test pingall</code> 通过。</li>
+  <li>线性拓扑：<code>sudo mn --topo=linear,4 --controller=remote,ip=127.0.0.1,port=6653</code>。</li>
+  <li>CLI 中执行 <code>nodes</code>、<code>net</code>、<code>links</code> 查看结构。</li>
+  <li><code>h1 ping h2</code> 测试互通，<code>pingall</code> 全局测试并记录通断。</li>
+  <li>自定义脚本：用 <code>mininet.topo.Topo</code> 子类定义树形拓扑并运行。</li>
+</ol>
+<h3>六、关键命令</h3>
+<pre><code>sudo mn --topo=tree,depth=2,fanout=3 --switch=ovsk --controller=remote
+# CLI 内
+mininet> dpctl dump-flows        # 查看流表
+mininet> xterm h1 h2             # 开终端对 ping 抓包
+mininet> py net.addHost('h5')    # 运行时增设备（进阶）</code></pre>
+<h3>七、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td><code>pingall</code></td><td>全通（控制器已下发连通流）</td></tr>
+    <tr><td>未起控制器时 ping</td><td>不通（无流表）</td></tr>
+    <tr><td><code>dump-flows</code></td><td>可见匹配规则与计数</td></tr>
+  </tbody>
+</table>
+<h3>八、结果验证</h3>
+<p><code>pingall</code> 全通；<code>dump-flows</code> 能看到控制器下发的流。对应题库：第 10 章"Mininet"标签。</p>
+<h3>九、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>command not found</td><td>未安装 mininet，重装</td></tr>
+    <tr><td>ping 不通</td><td>控制器地址/端口错，或控制器未启动</td></tr>
+  </tbody>
+</table>
+<h3>十、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>三种拓扑均能正确构建</td><td>40</td></tr>
+    <tr><td>能解释命名空间原理</td><td>30</td></tr>
+    <tr><td>实验报告含拓扑截图</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>十一、思考题</h3>
+<p>① 为何 remote 控制器未启动时 <code>pingall</code> 不通？② standalone 与 secure 在 Mininet 中有何差异？</p>
+
+<h2>F.2　实验二：Open vSwitch 网桥与端口管理</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>掌握 <code>ovs-vsctl</code> 创建网桥、增删端口。</li>
+  <li>理解 fail-mode 两种模式（secure / standalone）的行为差异。</li>
+  <li>能为网桥指定并切换控制器。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>OVS 由 ovs-vswitchd（数据面）与 ovsdb-server（配置库）组成。<code>ovs-vsctl</code> 操作 OVSDB；当与控制器断连，<code>fail-mode</code> 决定行为：standalone 退化为普通学习交换机，secure 则丢弃一切，体现 SDN"断连即失能"的严格语义。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li><code>ovs-vsctl add-br br0</code> 创建网桥。</li>
+  <li><code>ovs-vsctl add-port br0 eth1</code> 加入端口。</li>
+  <li>指定控制器：<code>ovs-vsctl set-controller br0 tcp:127.0.0.1:6653</code>。</li>
+  <li>设置 <code>fail-mode=secure</code> 与 <code>standalone</code> 各测一次断连表现。</li>
+  <li><code>ovs-vsctl show</code> 查看完整配置。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>ovs-vsctl set bridge br0 fail-mode=secure
+ovs-vsctl set bridge br0 protocols=OpenFlow13
+ovs-vsctl get-controller br0
+ovs-ofctl show br0            # 查看 DPID 与端口</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">模式</th><th>断连后行为</th></tr></thead>
+  <tbody>
+    <tr><td>secure</td><td>新流量被丢弃（SDN 期望行为）</td></tr>
+    <tr><td>standalone</td><td>按普通二层转发</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>secure 模式下断连后新流量被丢弃；standalone 下按普通二层转发。对应题库：第 5 章"fail-mode""OVS 组件"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>show 无端口</td><td>网卡名错或已被占用</td></tr>
+    <tr><td>连不上控制器</td><td>端口号错（6653 vs 6633）</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>网桥/端口操作正确</td><td>40</td></tr>
+    <tr><td>两种 fail-mode 现象记录准确</td><td>40</td></tr>
+    <tr><td>报告含 show 输出</td><td>20</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>为何生产环境多用 secure？secure 模式下如何避免"全网中断"？</p>
+
+<h2>F.3　实验三：OpenFlow 流表下发与匹配观察</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>读懂流表项结构（匹配域、优先级、指令、统计计数器）。</li>
+  <li>能手动词令与通过控制器下发流。</li>
+  <li>理解 Table-Miss 的默认行为与上送控制器机制。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>OpenFlow 交换机按"匹配域→优先级→指令（如写动作集、跳转下一表）→统计"处理报文。未匹配任何表项的报文触发 Table-Miss，通常被动作导向控制器（Packet-In），由应用决策——这正是控制集中的体现。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li>起 Mininet + 远程控制器（或 standalone）。</li>
+  <li><code>ovs-ofctl dump-flows br0</code> 观察控制器已下发的流。</li>
+  <li>手动添加一条：匹配目的 IP 10.0.0.0/24 转端口 2。</li>
+  <li>触发流量，再 <code>dump-flows</code> 看 n_packets/n_bytes 增长。</li>
+  <li>删除该流，观察流量是否回落到 Table-Miss（上送控制器）。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>ovs-ofctl add-flow br0 "priority=100,ip,nw_dst=10.0.0.0/24,actions=output:2"
+ovs-ofctl del-flows br0 "ip,nw_dst=10.0.0.0/24"
+ovs-ofctl snoop br0          # 抓 OpenFlow 消息</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>匹配流量</td><td>计数器 n_packets 增长</td></tr>
+    <tr><td>删除流后再发</td><td>触发 Packet-In（控制器日志可见）</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>匹配的报文统计增长；删除后报文触发 Packet-In。对应题库：第 3 章"Flow-Mod""Table-Miss""动作"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>add-flow 报错</td><td>语法错或端口不存在</td></tr>
+    <tr><td>流不生效</td><td>优先级被更高规则覆盖</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>流表项结构解读正确</td><td>30</td></tr>
+    <tr><td>能观察计数增长</td><td>35</td></tr>
+    <tr><td>能解释 Table-Miss</td><td>35</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>① 优先级相同且匹配重叠会怎样？② 为何 Table-Miss 通常用最低优先级？</p>
+
+<h2>F.4　实验四：Ryu 控制器编程（L2 学习交换机）</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>理解 Ryu 应用结构与事件机制（事件循环、事件处理器）。</li>
+  <li>能编写/运行一个自学习交换机应用。</li>
+  <li>会用 REST 接口查询与下发流。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>Ryu 是 Python 控制器框架，应用通过注册事件处理器响应 <code>EventOFPPacketIn</code> 等消息。自学习交换机维护"MAC→端口"映射，收到未知源 MAC 时学习，收到已知目的 MAC 时下发光表。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li><code>pip install ryu</code>，运行 <code>ryu-manager ryu.app.simple_switch_13</code>。</li>
+  <li>Mininet 接该控制器，<code>pingall</code> 触发学习。</li>
+  <li><code>ovs-ofctl dump-flows</code> 看自学习产生的流。</li>
+  <li>运行 <code>ofctl_rest.py</code>，用 <code>curl</code> 查询交换机与流表。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>ryu-manager ryu/app/simple_switch_13.py
+ryu-manager ryu/app/ofctl_rest.py ryu/app/simple_switch_13.py
+curl -s http://127.0.0.1:8080/stats/switches
+curl -s http://127.0.0.1:8080/stats/flow/1</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>pingall 后 dump-flows</td><td>出现每对 MAC 的精确流</td></tr>
+    <tr><td>curl stats/flow</td><td>返回 JSON 流表</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>交换机被 Ryu 纳管，自学习流出现，REST 能查到数据。对应题库：第 4 章"Ryu""REST"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>端口被占用</td><td>8080 已被占，换端口或杀进程</td></tr>
+    <tr><td>无流产生</td><td>应用未加载或拓扑未触发</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>应用运行并纳管</td><td>40</td></tr>
+    <tr><td>理解自学习逻辑</td><td>30</td></tr>
+    <tr><td>REST 查询成功</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>自学习交换机与"洪泛+学习"的传统机制有何异同？控制器下线后网络行为如何？</p>
+
+<h2>F.5　实验五：ONOS 安装与拓扑发现</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>掌握 ONOS 安装与启动、CLI 使用。</li>
+  <li>理解分布式控制器的设备/链路发现机制。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>ONOS 采用分布式核心（基于 Raft/集群）保证控制平面高可用，南向通过 OpenFlow/Netconf 纳管设备，北向以 REST/CLI 暴露。设备与链路经 LLDP 等协议被发现后构建全局拓扑视图。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li>下载 ONOS 包，<code>bin/onos-service start</code> 启动。</li>
+  <li><code>onos &lt;ip&gt;</code> SSH 进入 CLI，<code>apps -a</code> 看激活应用。</li>
+  <li>激活 OpenFlow 应用：<code>app activate org.onosproject.openflow</code>。</li>
+  <li>Mininet 接 ONOS，CLI 中 <code>devices</code>、<code>links</code>、<code>hosts</code> 查看拓扑。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>onos 192.168.56.10
+onos> apps -a | grep openflow
+onos> devices
+onos> links
+onos> flows of:0000000000000001</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>devices</td><td>列出已纳管交换机及可用端口</td></tr>
+    <tr><td>links</td><td>显示交换机间链路</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>设备与链路被正确发现；可下发流并见转发生效。对应题库：第 4 章"ONOS"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>devices 为空</td><td>OpenFlow app 未激活或端口错</td></tr>
+    <tr><td>连不上 CLI</td><td>SSH 未开或密码错（默认 karaf/karaf）</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>集群启动正常</td><td>30</td></tr>
+    <tr><td>拓扑发现正确</td><td>40</td></tr>
+    <tr><td>理解高可用机制</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>ONOS 的分布式核心解决了传统控制器的什么痛点？多实例如何保持状态一致？</p>
+
+<h2>F.6　实验六：VXLAN / EVPN 隧道配置</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>理解 Overlay 与 VXLAN 封装及 24 位 VNI 寻址。</li>
+  <li>能配置 VXLAN 隧道并验证跨子网互通。</li>
+  <li>理解 MTU 与 BUM（广播/未知单播/组播）处理。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>VXLAN 在 UDP 4789 上封装二层帧，用 24 位 VNI 标识二层域，使不同 Underlay 子网的主机像在同一二层。控制平面可用 EVPN（基于 BGP）自动分发可达性，避免手工配置头端复制。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li>两台主机/虚拟机作为 VTEP，Underlay 路由可达（OSPF/BGP）。</li>
+  <li>在 OVS 创建 VXLAN 端口指向对端 VTEP IP。</li>
+  <li>配置 VNI 与本地/远端 MAC 学习。</li>
+  <li>跨 VTEP 的终端互 ping，抓包确认 UDP 4789 封装。</li>
+  <li>将物理 MTU 调至 ≥ 1550 验证大包通过。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>ovs-vsctl add-port br0 vxlan0 -- set interface vxlan0 type=vxlan \
+  options:remote_ip=192.168.1.2 options:key=100
+ping -s 1400 10.0.0.2        # 测试大包（需 MTU≥1550）</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>跨 VTEP ping</td><td>通；抓包见 VXLAN 头</td></tr>
+    <tr><td>大包未调 MTU</td><td>不通或被分片</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>跨 VTEP 互通；抓包见 VXLAN 头；大包在调大 MTU 后通过。对应题库：第 6 章"VXLAN""EVPN""MTU 排障""BUM"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>大包不通</td><td>MTU 不足，调到 ≥1550</td></tr>
+    <tr><td>单向通</td><td>一端 VXLAN 端口未配</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>隧道建立并互通</td><td>40</td></tr>
+    <tr><td>抓包验证封装</td><td>30</td></tr>
+    <tr><td>MTU 问题定位</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>① 为何 VXLAN 需要额外 50 字节？② EVPN 相比手工配置 VNI 有何优势？</p>
+
+<h2>F.7　实验七：基于 REST 的北向编程</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>理解北向 REST 的"意图—下发"模型与认证。</li>
+  <li>能用脚本调用 REST 下发流/查询状态。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>北向接口把网络能力以资源（URL）形式暴露，应用用 HTTP 方法对其增删改查。"意图"（Intent）进一步允许应用声明"两地互通"而无需关心底层流表，由系统翻译为具体下发。</p>
+<h3>三、实验步骤</h3>
+<ol class="steps">
+  <li>启动带 REST 的控制器（ONOS/ODL/Ryu ofctl_rest）。</li>
+  <li>用 <code>curl</code> 查询设备与流表。</li>
+  <li>构造 JSON 流表体，<code>POST</code> 下发一条流。</li>
+  <li>验证转发按意图生效；删除流恢复。</li>
+</ol>
+<h3>四、关键命令</h3>
+<pre><code>curl -u onos:rocks -X POST http://127.0.0.1:8181/onos/v1/flows/of:0000000000000001 \
+  -H "Content-Type: application/json" \
+  -d '{"flows":[{"priority":40000,"match":{"ipv4Dst":"10.0.0.1/32"},
+       "instructions":{"instructions":[{"type":"OUTPUT","port":"2"}]}}]}'</code></pre>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>GET /devices</td><td>返回设备 JSON</td></tr>
+    <tr><td>POST 流表</td><td>转发按意图生效</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>流被成功下发并生效；删除后恢复。对应题库：第 4 章"REST""北向设计"、第 7 章"应用分层"标签。</p>
+<h3>七、常见问题</h3>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>原因 / 处理</th></tr></thead>
+  <tbody>
+    <tr><td>401 未授权</td><td>认证头/账号错</td></tr>
+    <tr><td>400 错误</td><td>JSON 体字段不符 schema</td></tr>
+  </tbody>
+</table>
+<h3>八、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>能查询资源</td><td>30</td></tr>
+    <tr><td>能下发并验证</td><td>40</td></tr>
+    <tr><td>理解意图模型</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>九、思考题</h3>
+<p>北向 REST 相比直接写流表命令，对"应用开发者"意味着什么？为何需要认证？</p>
+
+<h2>F.8　实验八：综合排障与流量工程</h2>
+<h3>一、实验目的</h3>
+<ul>
+  <li>综合应用前七实验技能定位并解决典型故障。</li>
+  <li>理解 ECMP 与流量调度的基本手段。</li>
+</ul>
+<h3>二、实验原理</h3>
+<p>排障遵循"自底向上"：物理/Underlay → 控制器连接 → 版本匹配 → 流表下发 → fail-mode → 隧道开销 → 应用激活。流量工程则通过等价多路径（ECMP）与差异化引流实现负载分担与质量保障。</p>
+<h3>三、实验内容</h3>
+<table>
+  <thead><tr><th style="width:40mm">故障场景</th><th>排查路径（对应附录 D.10）</th></tr></thead>
+  <tbody>
+    <tr><td>主机不通</td><td>Underlay 可达 → 控制器连接 → 流表是否下发</td></tr>
+    <tr><td>流写了但不通</td><td>匹配域/动作端口 → <code>snoop</code> 看真实下发</td></tr>
+    <tr><td>VXLAN 时通时断</td><td>MTU → BUM 复制 → EVPN 邻居</td></tr>
+    <tr><td>控制器看不到设备</td><td>端口 6653/6633 → 版本 1.3 → app 激活</td></tr>
+  </tbody>
+</table>
+<h3>四、流量工程小实验</h3>
+<ol class="steps">
+  <li>构建含两条等价路径的拓扑。</li>
+  <li>下发等价流实现 ECMP，验证流量分担。</li>
+  <li>对"大象流"单独引流，观察路径差异。</li>
+</ol>
+<h3>五、预期现象</h3>
+<table>
+  <thead><tr><th style="width:40mm">操作</th><th>预期</th></tr></thead>
+  <tbody>
+    <tr><td>ECMP 下发后</td><td>两条路径均有流量</td></tr>
+    <tr><td>大象流引流</td><td>走指定高质量路径</td></tr>
+  </tbody>
+</table>
+<h3>六、结果验证</h3>
+<p>各类故障均能按清单定位根因并恢复；ECMP 生效。对应题库：第 7 章"ECMP""大象流"、第 10 章"实验排障"标签。</p>
+<h3>七、评分点</h3>
+<table>
+  <thead><tr><th style="width:60mm">项目</th><th style="width:20mm">分值</th></tr></thead>
+  <tbody>
+    <tr><td>故障定位准确</td><td>40</td></tr>
+    <tr><td>ECMP 实现正确</td><td>30</td></tr>
+    <tr><td>报告含排障记录</td><td>30</td></tr>
+  </tbody>
+</table>
+<h3>八、思考题</h3>
+<p>真实网络中"自动排障"通常由什么机制实现（参考第 9 章 AIOps/IBN）？它依赖怎样的遥测数据？</p>
+
+<div class="note">
+  <b>说明</b>
+  八个实验的难度与第 5、6、10 章及系统题库标签一一对应；完成每个实验后，建议在系统中按对应标签做"章节练习"或"错题重做"，把动手经验沉淀为可考核的知识。实验报告请套用附录 E 模板，并附「数据分析」截图作为巩固证据。
+</div>
+
+<h2>F.9　八实验考核总表</h2>
+<table>
+  <thead><tr><th style="width:14mm">实验</th><th style="width:44mm">核心能力</th><th style="width:26mm">对应章</th><th>难度</th></tr></thead>
+  <tbody>
+    <tr><td>一</td><td>拓扑构建与命名空间</td><td>10</td><td>基础</td></tr>
+    <tr><td>二</td><td>OVS 网桥与 fail-mode</td><td>5</td><td>基础</td></tr>
+    <tr><td>三</td><td>流表匹配与 Table-Miss</td><td>3</td><td>进阶</td></tr>
+    <tr><td>四</td><td>Ryu 自学习交换机</td><td>4</td><td>进阶</td></tr>
+    <tr><td>五</td><td>ONOS 拓扑发现</td><td>4</td><td>挑战</td></tr>
+    <tr><td>六</td><td>VXLAN/EVPN 隧道</td><td>6</td><td>挑战</td></tr>
+    <tr><td>七</td><td>REST 北向编程</td><td>4/7</td><td>挑战</td></tr>
+    <tr><td>八</td><td>综合排障与流量工程</td><td>7/10</td><td>挑战</td></tr>
+  </tbody>
+</table>
+<p>建议考核权重：实验一至三各 10%、实验四至八各 14%，合计 100%；每项评分按各实验"评分点"表折算。总评方案见附录 E.7。</p>
+<h2>F.10　实验环境准备清单</h2>
+<p>开课前的环境就绪检查，建议逐项确认：</p>
+<table>
+  <thead><tr><th style="width:40mm">项目</th><th>检查 / 命令</th></tr></thead>
+  <tbody>
+    <tr><td>虚拟化</td><td>VMware/VirtualBox/KVM 可用，分配 2 核 4 GB/机</td></tr>
+    <tr><td>Mininet</td><td><code>sudo apt install mininet</code> 后 <code>sudo mn --test pingall</code></td></tr>
+    <tr><td>OVS</td><td><code>ovs-vsctl --version</code> ≥ 2.15</td></tr>
+    <tr><td>Ryu</td><td><code>pip install ryu</code> 后 <code>ryu-manager --version</code></td></tr>
+    <tr><td>ONOS</td><td>下载包可执行 <code>bin/onos-service start</code></td></tr>
+    <tr><td>抓包</td><td><code>tcpdump</code> / Wireshark 可用</td></tr>
+    <tr><td>系统</td><td>本 SDN 学习系统可正常打开</td></tr>
+  </tbody>
+</table>
+
+<h2>F.11　实验报告互评表</h2>
+<p>用于学生互评或小组交叉检查，每项 1–5 分：</p>
+<table>
+  <thead><tr><th style="width:50mm">互评项</th><th style="width:18mm">分值</th><th>标准</th></tr></thead>
+  <tbody>
+    <tr><td>步骤完整可复现</td><td>5</td><td>他人按报告能重做成功</td></tr>
+    <tr><td>结果有证据</td><td>5</td><td>含截图/数据</td></tr>
+    <tr><td>分析有深度</td><td>5</td><td>解释原理而非抄步骤</td></tr>
+    <tr><td>格式规范</td><td>5</td><td>符合模板</td></tr>
+    <tr><td>巩固证据齐</td><td>5</td><td>数据分析+错题清单</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b>技巧</b>互评能显著提高报告质量——当"要被同学检查"时，学生更倾向补全证据而非空谈步骤。</div>
+</section>

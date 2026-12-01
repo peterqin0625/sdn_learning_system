@@ -1,0 +1,276 @@
+<section>
+<h1><span class="num">附录 D</span>命令与接口速查</h1>
+
+<div class="lead">本附录汇总 SDN 实验与排障中最常用的命令与 REST 接口，供在系统「题库浏览」做题时随时查阅，也可作为实验课上机手册。命令以 Open vSwitch 2.15+、Mininet 2.3+、ONOS 2.7、Ryu 4.34 为基准；不同版本参数可能略有差异，以实际设备与官方文档为准。</div>
+
+<h2>D.1　OpenFlow 常用命令（ovs-ofctl）</h2>
+<table>
+  <thead><tr><th style="width:62mm">命令</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>ovs-ofctl show br0</code></td><td>查看网桥 br0 及端口、OpenFlow 版本与 DPID</td></tr>
+    <tr><td><code>ovs-ofctl dump-flows br0</code></td><td>导出 br0 全部流表项（最常用排障命令）</td></tr>
+    <tr><td><code>ovs-ofctl dump-ports br0</code></td><td>查看各端口收发包与丢包统计</td></tr>
+    <tr><td><code>ovs-ofctl add-flow br0 "priority=100,ip,nw_dst=10.0.0.0/24,actions=output:2"</code></td><td>添加一条匹配目的网段并转端口 2 的流</td></tr>
+    <tr><td><code>ovs-ofctl mod-flows br0 ...</code></td><td>修改匹配到的流表项动作</td></tr>
+    <tr><td><code>ovs-ofctl del-flows br0 "ip"</code></td><td>删除匹配ip的所有流（慎用）</td></tr>
+    <tr><td><code>ovs-ofctl packet-out br0 ...</code></td><td>手动构造并发送报文（调试用）</td></tr>
+    <tr><td><code>ovs-ofctl snoop br0</code></td><td>实时抓取交换机与控制器间的 OpenFlow 消息</td></tr>
+  </tbody>
+</table>
+
+<h2>D.2　Open vSwitch 网桥与端口管理（ovs-vsctl）</h2>
+<table>
+  <thead><tr><th style="width:62mm">命令</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>ovs-vsctl add-br br0</code></td><td>创建网桥 br0</td></tr>
+    <tr><td><code>ovs-vsctl add-port br0 eth0</code></td><td>把物理/虚拟网卡加入网桥</td></tr>
+    <tr><td><code>ovs-vsctl set-controller br0 tcp:127.0.0.1:6653</code></td><td>设定控制器地址（OpenFlow 默认端口 6653/6633）</td></tr>
+    <tr><td><code>ovs-vsctl get-controller br0</code></td><td>查看当前控制器</td></tr>
+    <tr><td><code>ovs-vsctl set bridge br0 fail-mode=secure</code></td><td>设置 fail-mode 为 secure（断连不转发）</td></tr>
+    <tr><td><code>ovs-vsctl set bridge br0 protocols=OpenFlow13</code></td><td>限定 OpenFlow 1.3</td></tr>
+    <tr><td><code>ovs-vsctl list-br</code></td><td>列出所有网桥</td></tr>
+    <tr><td><code>ovs-vsctl del-br br0</code></td><td>删除网桥</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>说明</b>
+  <code>fail-mode</code> 是两个极易考到的概念：<strong>standalone</strong> 断连后按传统二层交换转发；<strong>secure</strong> 断连后丢弃一切（最严格，SDN 期望行为）。对应题库中"fail-mode"标签下的题目。
+</div>
+
+<h2>D.3　Mininet 常用命令</h2>
+<table>
+  <thead><tr><th style="width:62mm">命令</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>sudo mn --topo=linear,4 --controller=remote</code></td><td>启 4 交换机线性拓扑并接远端控制器</td></tr>
+    <tr><td><code>sudo mn --topo=tree,depth=2,fanout=3 --switch=ovsk</code></td><td>树形拓扑，OVS 内核交换机</td></tr>
+    <tr><td><code>nodes / net / links</code></td><td>CLI 中查看节点、网络、链路</td></tr>
+    <tr><td><code>h1 ping h2</code></td><td>主机间 ping 测试连通性</td></tr>
+    <tr><td><code>h1 ifconfig</code></td><td>查看主机接口地址</td></tr>
+    <tr><td><code>pingall</code></td><td>全网互通性测试</td></tr>
+    <tr><td><code>dpctl dump-flows</code></td><td>查看交换机流表（CLI 内）</td></tr>
+    <tr><td><code>xterm h1</code></td><td>打开主机终端窗口</td></tr>
+  </tbody>
+</table>
+
+<h2>D.4　Ryu 控制器常用操作</h2>
+<table>
+  <thead><tr><th style="width:62mm">命令 / 路径</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>ryu-manager ryu.app.simple_switch_13</code></td><td>运行一个 L2 学习交换机应用</td></tr>
+    <tr><td><code>ryu/app/rest_router.py</code></td><td>REST 路由器示例应用</td></tr>
+    <tr><td><code>ryu/app/ofctl_rest.py</code></td><td>提供流表 REST 接口的应用</td></tr>
+    <tr><td><code>GET /stats/switches</code></td><td>获取已连接交换机 DPID 列表</td></tr>
+    <tr><td><code>GET /stats/flow/&lt;dpid&gt;</code></td><td>获取指定交换机流表</td></tr>
+    <tr><td><code>POST /stats/flowentry/add</code></td><td>下发流表项（JSON 体）</td></tr>
+  </tbody>
+</table>
+
+<h2>D.5　ONOS 常用命令（onos-cli / REST）</h2>
+<table>
+  <thead><tr><th style="width:62mm">命令</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>onos &lt;ip&gt;</code></td><td>SSH 进入 ONOS CLI</td></tr>
+    <tr><td><code>devices</code></td><td>列出已纳管设备</td></tr>
+    <tr><td><code>links</code></td><td>列出拓扑链路</td></tr>
+    <tr><td><code>flows &lt;deviceId&gt;</code></td><td>查看设备流表</td></tr>
+    <tr><td><code>apps -a</code></td><td>列出已激活应用</td></tr>
+    <tr><td><code>app activate org.onosproject.openflow</code></td><td>激活 OpenFlow 提供应用</td></tr>
+    <tr><td><code>GET /onos/v1/devices</code></td><td>REST 获取设备（需认证）</td></tr>
+  </tbody>
+</table>
+
+<h2>D.6　北向 REST 接口通用范式</h2>
+<p>主流控制器的北向接口多遵循 REST 风格，下表给出通用请求范式（以 JSON 为载体，需带认证头）：</p>
+<table>
+  <thead><tr><th style="width:26mm">动作</th><th style="width:40mm">方法 + 路径示例</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td>查询设备</td><td><code>GET /v1/devices</code></td><td>列出网络设备及状态</td></tr>
+    <tr><td>查询拓扑</td><td><code>GET /v1/topology</code></td><td>获取节点与链路</td></tr>
+    <tr><td>下发流表</td><td><code>POST /v1/flows</code></td><td>带 JSON 流表描述体</td></tr>
+    <tr><td>意图编程</td><td><code>POST /v1/intents</code></td><td>声明"两点互通"由系统翻译</td></tr>
+    <tr><td>订阅遥测</td><td><code>GET /v1/telemetry?stream=true</code></td><td>实时指标流（如 iMaster NCE）</td></tr>
+  </tbody>
+</table>
+<pre><code># 典型下发流表的 REST 请求（示意）
+curl -u onos:rocks -X POST http://127.0.0.1:8181/onos/v1/flows/of:0000000000000001 \
+  -H "Content-Type: application/json" \
+  -d '{"flows":[{"priority":40000,"timeout":0,
+       "match":{"ipv4Dst":"10.0.0.1/32"},
+       "instructions":{"instructions":[{"type":"OUTPUT","port":"2"}]}}]}'</code></pre>
+
+<div class="warn">
+  <b>注意</b>
+  涉及<em>真实设备与控制器</em>的命令请在实验环境或授权范围内执行；<code>del-flows</code>、<code>del-br</code> 等删除类操作具有破坏性，执行前确认目标对象。对应题库中"实验安全""命令分析"等标签。
+</div>
+
+<h2>D.7　VxLAN / EVPN 排障速查</h2>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>优先检查</th></tr></thead>
+  <tbody>
+    <tr><td>隧道不通</td><td>Underlay 路由可达、VTEP IP 配置、UDP 4789 端口放行</td></tr>
+    <tr><td>BUM 泛洪异常</td><td>头端复制列表 / 组播域是否完整</td></tr>
+    <tr><td>MTU 问题</td><td>VXLAN 额外 50 字节开销，物理 MTU 需 ≥ 1550</td></tr>
+    <tr><td>EVPN 路由缺失</td><td>BGP EVPN 邻居、RT/RD 导入导出是否一致</td></tr>
+  </tbody>
+</table>
+<h2>D.8　华为 iMaster NCE 常用操作（概念级）</h2>
+<p>以下为在 iMaster NCE 图形界面与 CLI 中常见的操作语义，便于与题库第 8 章对应；具体命令以现网版本为准。</p>
+<table>
+  <thead><tr><th style="width:50mm">操作</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>创建 Fabric / Underlay</td><td>定义物理组网与路由可达（OSPF/BGP）</td></tr>
+    <tr><td>配置 VXLAN 隧道</td><td>指定 Border/Leaf 角色与 VNI 池</td></tr>
+    <tr><td>下发业务意图（Intent）</td><td>用"两地互通"代替逐设备配置</td></tr>
+    <tr><td>开启 Telemetry 订阅</td><td>配置 gNMI 采集器地址与采样周期</td></tr>
+    <tr><td>查看全网拓扑</td><td>图形化呈现设备/链路/隧道状态</td></tr>
+    <tr><td>策略仿真与校验</td><td>下发前模拟路径与连通性</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <b>说明</b>
+  iMaster NCE 的"意图驱动"对应题库中"北向接口/Intent"知识点；其 Telemetry 能力对应第 7 章"可观测性"。理解这些映射，能把抽象题与真实产品连起来。
+</div>
+
+<h2>D.9　gNMI / Telemetry 速查</h2>
+<table>
+  <thead><tr><th style="width:50mm">要素</th><th>取值 / 说明</th></tr></thead>
+  <tbody>
+    <tr><td>协议</td><td>gNMI（gRPC Network Management Interface）</td></tr>
+    <tr><td>编码</td><td>JSON / JSON_IETF（YANG 模型）</td></tr>
+    <tr><td>模式</td><td>Capability / Get / Set / Subscribe（流式）</td></tr>
+    <tr><td>采样</td><td>周期采样（STREAM）或事件触发（ON_CHANGE）</td></tr>
+    <tr><td>端口</td><td>通常 9339（gRPC）</td></tr>
+    <tr><td>认证</td><td>TLS + 用户名/密码或证书</td></tr>
+  </tbody>
+</table>
+<pre><code># 用 gnmi_cli 订阅接口计数器（示意）
+gnmi_cli -address 10.0.0.1:9339 -username admin -password *** \
+  -get -xpath "/interfaces/interface/state/counters" -alsologtostderr</code></pre>
+
+<h2>D.10　实验排障通用清单</h2>
+<p>做 SDN 实验遇到"不通/不显示/不生效"时，按下面顺序排查效率最高：</p>
+<ol class="steps">
+  <li><strong>物理/虚拟连通</strong>：Underlay 是否可达（ping / 路由表）。</li>
+  <li><strong>控制器连接</strong>：交换机 <code>ovs-vsctl get-controller</code> 是否指向正确地址与端口。</li>
+  <li><strong>版本匹配</strong>：OpenFlow 版本（1.3 vs 1.0）双方是否一致。</li>
+  <li><strong>流表下发</strong>：<code>ovs-ofctl dump-flows</code> 是否真的写入。</li>
+  <li><strong>fail-mode</strong>：断连时是 secure（丢弃）还是 standalone（透传）。</li>
+  <li><strong>隧道开销</strong>：VXLAN 场景 MTU 是否 ≥ 1550。</li>
+  <li><strong>应用激活</strong>：ONOS 相关 app 是否已 <code>app activate</code>。</li>
+</ol>
+<div class="warn">
+  <b>注意</b>
+  排查"流表写了但不通"时，<em>优先怀疑匹配域过窄或动作端口错误</em>，而非控制器故障。用 <code>ovs-ofctl snoop</code> 抓 OpenFlow 消息能直接看到控制器下发的真实内容。
+</div>
+<h2>D.11　容器网络与 Kubernetes CNI</h2>
+<table>
+  <thead><tr><th style="width:56mm">命令 / 资源</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>kubectl get pods -n kube-system</code></td><td>查看 CNI 插件（如 Calico）是否就绪</td></tr>
+    <tr><td><code>calicoctl get nodes</code></td><td>Calico 节点与状态</td></tr>
+    <tr><td><code>ip netns</code></td><td>查看容器网络命名空间</td></tr>
+    <tr><td><code>ovs-vsctl show</code>（节点上）</td><td>看 OVS 是否为 CNI 后端</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <b>说明</b>
+  很多生产 SDN 以 CNI 插件（Calico/ANTrea/Cilium）形式落地，其数据面常基于 OVS 或 eBPF。理解 OVS 命令有助于排查 Pod 网络，对应第 6 章"Kubernetes""NFV"标签。
+</div>
+
+<h2>D.12　OpenStack Neutron 相关</h2>
+<table>
+  <thead><tr><th style="width:56mm">命令</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>openstack network list</code></td><td>列出 Neutron 网络</td></tr>
+    <tr><td><code>openstack subnet list</code></td><td>列出子网</td></tr>
+    <tr><td><code>neutron agent-list</code></td><td>查看 L2/L3 agent 状态</td></tr>
+    <tr><td><code>ovs-vsctl show</code>（计算节点）</td><td>看 br-int/br-tun 集成与隧道桥</td></tr>
+  </tbody>
+</table>
+
+<h2>D.13　测试与基线工具</h2>
+<table>
+  <thead><tr><th style="width:56mm">工具 / 命令</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><code>iperf3 -s</code> / <code>iperf3 -c ip</code></td><td>吞吐量基线测试</td></tr>
+    <tr><td><code>ping -s 1400</code></td><td>大包 / MTU 测试</td></tr>
+    <tr><td><code>tcpdump -i any udp port 4789</code></td><td>抓 VXLAN 封装</td></tr>
+    <tr><td><code>ovs-appctl ofproto/trace</code></td><td>模拟报文走流表，定位匹配</td></tr>
+  </tbody>
+</table>
+<pre><code># 用 ofproto/trace 预演一条报文会命中哪条流（无需真实流量）
+ovs-appctl ofproto/trace br0 "in_port=1,eth_type=0x0800,ip_dst=10.0.0.2"</code></pre>
+<div class="tip">
+  <b>技巧</b>
+  <code>ofproto/trace</code> 是排障利器：它直接告诉你某报文会匹配哪条流、执行什么动作，比反复发真实流量高效得多，强烈建议收入工具箱。
+</div>
+<h2>D.14　常见端口与协议速查</h2>
+<table>
+  <thead><tr><th style="width:30mm">端口</th><th style="width:40mm">协议 / 用途</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>6633 / 6653</td><td>OpenFlow</td><td>6633 早期默认，6653 为 IANA 分配，二者皆常见</td></tr>
+    <tr><td>830</td><td>NETCONF</td><td>设备配置管理（南向）</td></tr>
+    <tr><td>179</td><td>BGP / BGP-LS</td><td>路由与拓扑采集</td></tr>
+    <tr><td>4789</td><td>VXLAN</td><td>UDP 封装端口</td></tr>
+    <tr><td>8181</td><td>ONOS REST</td><td>北向 API（默认 karaf/karaf）</td></tr>
+    <tr><td>8080</td><td>Ryu / 通用 REST</td><td>ofctl_rest 默认端口</td></tr>
+    <tr><td>9339</td><td>gNMI / gRPC</td><td>Telemetry 与配置订阅</td></tr>
+  </tbody>
+</table>
+
+<h2>D.15　OpenFlow 1.3 指令与动作速查</h2>
+<table>
+  <thead><tr><th style="width:40mm">指令 Instruction</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>GOTO_TABLE</td><td>跳转到指定流水级继续匹配</td></tr>
+    <tr><td>WRITE_ACTIONS</td><td>把动作写入动作集（跨表累积）</td></tr>
+    <tr><td>CLEAR_ACTIONS</td><td>清空已累积的动作集</td></tr>
+    <tr><td>WRITE_METADATA</td><td>写元数据供后续表使用</td></tr>
+    <tr><td>METER</td><td>关联计量表做限速/着色</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th style="width:40mm">动作 Action</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>OUTPUT</td><td>从指定端口转发</td></tr>
+    <tr><td>SET_FIELD</td><td>改写报文头字段（如 VLAN/MAC/IP）</td></tr>
+    <tr><td>PUSH/POP VLAN / MPLS</td><td>压入/弹出标签</td></tr>
+    <tr><td>GROUP</td><td>执行组表（选路、复制、链化）</td></tr>
+    <tr><td>COPY_TTL</td><td>复制 TTL（用于隧道）</td></tr>
+  </tbody>
+</table>
+
+<h2>D.16　OVS 隧道类型对照</h2>
+<table>
+  <thead><tr><th style="width:30mm">类型</th><th>封装</th><th>特点</th></tr></thead>
+  <tbody>
+    <tr><td>vxlan</td><td>UDP 4789</td><td>最通用，跨三层，24 位 VNI</td></tr>
+    <tr><td>gre</td><td>GRE</td><td>无原生加密，配置简单</td></tr>
+    <tr><td>geneve</td><td>UDP</td><td>可变长可扩展，云原生常用</td></tr>
+    <tr><td>stt</td><td>TCP</td><td>利用 TCP 分片卸载</td></tr>
+    <tr><td>ipsec_gre</td><td>GRE+IPsec</td><td>带加密，安全但开销大</td></tr>
+  </tbody>
+</table>
+
+<h2>D.17　更多 REST 调用示例</h2>
+<pre><code># ONOS：查询已连设备
+curl -s -u onos:rocks http://127.0.0.1:8181/onos/v1/devices | head
+# ONOS：提交"两点互通"意图
+curl -u onos:rocks -X POST http://127.0.0.1:8181/onos/v1/intents \
+  -H "Content-Type: application/json" -d '{"type":"HostToHostIntent",...}'
+# ODL：读取运营数据
+curl -s -u admin:admin http://127.0.0.1:8181/restconf/data/opendaylight-inventory:nodes
+# Ryu：查询交换机列表
+curl -s http://127.0.0.1:8080/stats/switches</code></pre>
+
+<h2>D.18　排障命令组合清单</h2>
+<p>把下列命令按顺序组合，可覆盖绝大多数数据面问题：</p>
+<pre><code>ovs-vsctl show                  # 网桥/端口/控制器/版本
+ovs-ofctl dump-flows br0        # 流表是否存在、计数是否增长
+ovs-ofctl snoop br0             # 实时看 OpenFlow 消息
+ovs-appctl ofproto/trace br0 ... # 预演报文命中哪条流
+ip -d link show                 # 隧道/VXLAN 端口状态
+ping -s 1400 -M do dst          # 测 MTU 是否足够（不分片）</code></pre>
+<div class="tip"><b>技巧</b>遇到"流写了却不转发"，先 <code>ofproto/trace</code> 看命中与动作，再 <code>dump-flows</code> 核对计数——通常 30 秒内定位。</div>
+</section>

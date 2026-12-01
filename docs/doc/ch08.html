@@ -1,0 +1,173 @@
+<section>
+<h1>第8章　设置与数据管理</h1>
+
+<p class="lead">「设置」把个性化与数据安全交到用户手中：外观、作答偏好、导入导出、演示数据、重置与隐私说明。本章逐一说明每项设置的后果，尤其是"清除会丢什么""导出能干什么"。</p>
+
+<h2>8.1　外观设置</h2>
+<table>
+  <thead><tr><th style="width:30mm">设置项</th><th>取值</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>主题</td><td>浅色 / 深色</td><td>也可在顶部栏一键切换（第 3.5 节）</td></tr>
+    <tr><td>字号</td><td>小 / 中 / 大</td><td>大字适合投影与视力需求</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="shots/13_settings.png" />
+  <figcaption>图 8-1　设置页：外观、作答偏好与数据管理分区</figcaption>
+</figure>
+
+<h2>8.2　作答偏好</h2>
+<p>这些偏好影响每次练习的默认行为，修改后立即生效并记忆。</p>
+<table>
+  <thead><tr><th style="width:30mm">偏好</th><th>默认</th><th>影响</th></tr></thead>
+  <tbody>
+    <tr><td>即时判题</td><td>开</td><td>关后需交卷统一判分（模拟考试）</td></tr>
+    <tr><td>选项乱序</td><td>关</td><td>开后可防止背答案，建议长期开</td></tr>
+    <tr><td>答对自动下一题</td><td>关</td><td>开后可连续刷题不打断</td></tr>
+    <tr><td>解析显示</td><td>自动</td><td>自动/总是/从不——控制解析何时展开</td></tr>
+    <tr><td>显示计时器</td><td>开</td><td>答题页是否显示用时</td></tr>
+    <tr><td>用户名称</td><td>王哲</td><td>仅本地显示与导出署名</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <b>说明</b>
+  "解析显示=自动"表示仅在即时判题或交卷后展示解析；"总是"即使延迟判题也提前展示（一般不推荐）；"从不"则完全靠你自觉对照答案——适合自律性强、追求真实测验的同学。
+</div>
+
+<h2>8.3　数据导入 / 导出</h2>
+<p>学习记录以 JSON 文件形式在"本机浏览器"与"外部文件"之间迁移，是数据安全的基石。</p>
+<ol class="steps">
+  <li><strong>导出</strong>：点「导出数据」，浏览器下载一个 <code>.json</code> 文件，内含全部作答、错题、收藏、设置。</li>
+  <li><strong>导入</strong>：点「导入数据」，选择此前导出的 JSON，系统校验后覆盖当前记录。</li>
+  <li><strong>迁移</strong>：旧电脑导出 → 新电脑导入，即可无缝续学。</li>
+</ol>
+<div class="danger">
+  <b>警告</b>
+  导入是<em>覆盖式</em>的：导入的文件会替换当前浏览器中的全部学习数据，且不可撤销。导入前建议先导出一份当前数据作为备份；若文件不是合法的系统数据（缺少 <code>ans</code> 字段），系统会提示"数据格式不正确"并拒绝导入，不会破坏现有数据。
+</div>
+
+<h2>8.4　载入演示数据</h2>
+<p>「载入演示数据」会用一份可复现的样例（约 58% 进度、含错题与收藏）填充当前记录，用于课堂演示图表效果或初次体验完整功能。</p>
+<ul>
+  <li>样例由固定种子的伪随机生成，<strong>每次结果一致</strong>，方便教师复现讲解。</li>
+  <li>载入前若已有真实数据，会先被覆盖——建议演示用专用浏览器或访客模式。</li>
+</ul>
+<div class="tip">
+  <b>技巧</b>
+  第一次给学生演示「数据分析」时，先「载入演示数据」再切到分析页，环形图、趋势线立刻饱满，比"让大家先做 100 题"高效得多。
+</div>
+
+<h2>8.5　清除与重置</h2>
+<table>
+  <thead><tr><th style="width:34mm">操作</th><th>结果</th><th>是否保留设置</th></tr></thead>
+  <tbody>
+    <tr><td>清除学习数据</td><td>清空作答/错题/收藏/记录</td><td>保留外观与偏好设置</td></tr>
+    <tr><td>恢复默认设置</td><td>偏好回到出厂值</td><td>—</td></tr>
+    <tr><td>全部重置</td><td>数据 + 设置全清</td><td>不保留</td></tr>
+  </tbody>
+</table>
+<div class="warn">
+  <b>注意</b>
+  "清除学习数据"只清进度、<em>保留你的个性化设置</em>（主题、字号等）；"全部重置"则连设置一起回到初始。机房公用机换人使用时，建议执行"清除学习数据"而非"全部重置"，以保留上一位使用者可能调好的显示偏好。
+</div>
+
+<h2>8.6　隐私说明</h2>
+<p>系统对隐私的设计原则可以概括为三句话：</p>
+<ul>
+  <li><strong>数据不出本机</strong>：所有记录写入浏览器 <code>localStorage</code>，不向任何服务器上传，不采集个人信息。</li>
+  <li><strong>无账号系统</strong>：用户名仅本地显示，不构成身份认证。</li>
+  <li><strong>用户自主管控</strong>：导出、导入、清除均由用户主动触发，系统不自动外发。</li>
+</ul>
+<div class="danger">
+  <b>警告</b>
+  正因数据在本机，<em>以下操作会丢失学习记录且无法找回</em>：清除浏览器缓存/站点数据、使用"无痕模式"后关闭、更换浏览器或设备未迁移、重装系统未备份。请务必用 8.3 的「导出数据」定期备份。
+</div>
+
+<h2>8.7　数据备份建议</h2>
+<table>
+  <thead><tr><th style="width:30mm">频率</th><th>动作</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>每周</td><td>导出一次 JSON 到云盘/U 盘</td><td>防设备丢失</td></tr>
+    <tr><td>考前</td><td>导出 + 载入演示前先备份</td><td>防演示覆盖</td></tr>
+    <tr><td>换机</td><td>旧机导出、新机导入</td><td>无缝续学</td></tr>
+    <tr><td>机房公用</td><td>下课前导出到个人介质</td><td>防清缓存丢失</td></tr>
+  </tbody>
+</table>
+<h2>8.8　设置项十问十答</h2>
+<ol>
+  <li><strong>改了主题下次还生效吗？</strong>　生效，偏好存于本机设置。</li>
+  <li><strong>即时判题关了还看得到答案吗？</strong>　交卷后在结果页可见；过程中不揭示。</li>
+  <li><strong>选项乱序会让同一题答案变吗？</strong>　不会，<code>ans</code> 是下标，乱序只打乱展示顺序。</li>
+  <li><strong>答对自动下一题会跳过解析吗？</strong>　若开即时判题，解析仍展开后才跳下一题。</li>
+  <li><strong>导出文件存哪了？</strong>　浏览器默认下载目录，文件名含时间戳的 <code>.json</code>。</li>
+  <li><strong>导入会合并还是覆盖？</strong>　覆盖当前全部数据，且不可撤销。</li>
+  <li><strong>演示数据会污染真实记录吗？</strong>　会，载入前请先导出备份。</li>
+  <li><strong>清除学习数据后设置还在吗？</strong>　在，仅清空进度。</li>
+  <li><strong>用户名改了算换账号吗？</strong>　不算，仅是本地显示与导出署名。</li>
+  <li><strong>数据到底存哪了？</strong>　浏览器 <code>localStorage</code> 键 <code>sdn_learning_state_v1</code>。</li>
+</ol>
+
+<h2>8.9　数据迁移实操</h2>
+<p>从旧设备到新设备的完整迁移步骤：</p>
+<ol class="steps">
+  <li>旧设备「设置 → 导出数据」，得到 <code>sdn-data-xxxx.json</code>。</li>
+  <li>通过 U 盘 / 网盘把文件传到新设备。</li>
+  <li>新设备打开系统「设置 → 导入数据」，选择该文件。</li>
+  <li>回到「概览」核对进度与旧设备一致。</li>
+  <li>旧设备若转交他人，执行「清除学习数据」。</li>
+</ol>
+<div class="danger">
+  <b>警告</b>
+  导入是覆盖式且不可逆。若新设备已有宝贵记录，请先导出新设备数据另存，再决定是否导入旧文件，避免互相覆盖。
+</div>
+<h2>8.10　数据管理误区</h2>
+<ul>
+  <li><strong>误区</strong>：以为有账号能云同步。数据仅存本机，换设备需导入导出。</li>
+  <li><strong>误区</strong>：导入是合并。导入是覆盖，不可撤销，务必先备份。</li>
+  <li><strong>提示</strong>：定期导出 JSON 到云盘，是防丢失的唯一可靠手段。</li>
+</ul>
+<h2>8.11　各设置项影响对照</h2>
+<table>
+  <thead><tr><th style="width:30mm">设置</th><th>关闭/关</th><th>开启/开</th></tr></thead>
+  <tbody>
+    <tr><td>即时判题</td><td>交卷后揭晓</td><td>选中即判</td></tr>
+    <tr><td>选项乱序</td><td>选项固定</td><td>每次打乱防背</td></tr>
+    <tr><td>答对自动下一题</td><td>手动点下一题</td><td>连续刷不中断</td></tr>
+    <tr><td>解析显示</td><td>从不/总是</td><td>自动（判后展）</td></tr>
+    <tr><td>显示计时器</td><td>隐藏用时</td><td>显示用时</td></tr>
+  </tbody>
+</table>
+
+<h2>8.12　导出文件结构</h2>
+<p>「导出数据」得到的 JSON 顶层结构（节选）：</p>
+<pre><code>{
+  "v": 1,
+  "user": {"name":"王哲","college":"网络工程学院"},
+  "settings": {"theme":"light","fontSize":"m", ...},
+  "ans":  {"c03-012": {"n":2,"ok":2,"sel":[2],"ts":...}},
+  "wrong": {"c03-018": {"n":1,"ts":...}},
+  "fav":  {"c05-007": ts, ...},
+  "doubt":{...},
+  "hist": {"2026-10-30": {"n":20,"ok":15}},
+  "session": null
+}</code></pre>
+<div class="note"><b>说明</b><code>ans</code> 的 <code>n/ok</code> 正是"掌握"判定的依据；导入时系统只读取 <code>ans/wrong/fav/doubt/hist/settings</code>，结构不符则拒绝，保障安全。</div>
+<h2>8.13　本章要点速查卡</h2>
+<ul class="tight">
+  <li>导入是覆盖且不可逆，务必先备份。</li>
+  <li>演示数据会覆盖当前记录，演示用专用浏览器。</li>
+  <li>清除学习数据保留外观/偏好设置；全部重置连设置清空。</li>
+  <li>隐私三句话：数据不出本机、无账号、用户自主管控。</li>
+  <li>防丢失唯一手段：定期导出 JSON 到云盘/U 盘。</li>
+</ul>
+<h2>8.14　多设备与多浏览器的数据策略</h2>
+<table>
+  <thead><tr><th style="width:36mm">场景</th><th>策略</th></tr></thead>
+  <tbody>
+    <tr><td>个人多设备</td><td>每设备导出，目标设备导入，或固定主力设备</td></tr>
+    <tr><td>公用机房机</td><td>下课前导出到个人介质，并清空本机</td></tr>
+    <tr><td>同机多浏览器</td><td>各浏览器数据独立，建议固定一个</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b>注意</b>同一台电脑换浏览器（Chrome 与 Edge 之间）记录不互通，因为 localStorage 按"源+浏览器"隔离。若发现"记录消失"，先确认是否换了浏览器。</div>
+</section>

@@ -1,0 +1,255 @@
+<section>
+<h1>第2章　运行环境与部署</h1>
+
+<p class="lead">本章解决"怎么把系统跑起来"。由于系统是纯静态前端，部署门槛极低：可以双击打开，可以用自带脚本启动，也可以放到任意静态服务器。本章给出软硬件要求、目录结构、三种启动方式、机房与局域网部署、检查清单以及版本升级方法。</p>
+
+<h2>2.1　软硬件要求</h2>
+<p>系统对运行环境几乎无特殊要求，任何能运行现代浏览器的设备均可使用。</p>
+<table>
+  <thead><tr><th style="width:34mm">项目</th><th>最低要求</th><th>推荐配置</th></tr></thead>
+  <tbody>
+    <tr><td>操作系统</td><td>Windows 7 / macOS 10.12 / Ubuntu 16.04 及以上</td><td>Windows 10 / 11、Ubuntu 22.04</td></tr>
+    <tr><td>浏览器</td><td>Chrome 90+、Edge 90+、Firefox 88+、Safari 14+</td><td>Chrome / Edge 最新版（建议 126+）</td></tr>
+    <tr><td>内存</td><td>2 GB</td><td>4 GB 及以上</td></tr>
+    <tr><td>屏幕分辨率</td><td>1024×768</td><td>1366×768 及以上</td></tr>
+    <tr><td>磁盘空间</td><td>约 20 MB（含题库与图片）</td><td>50 MB 余量</td></tr>
+    <tr><td>网络</td><td>无需联网（可完全离线）</td><td>局域网用于多机访问</td></tr>
+  </tbody>
+</table>
+
+<div class="danger">
+  <b>警告</b>
+  <em>系统不支持 Internet Explorer（IE）</em>。部分国产"双核"浏览器若被强制切到兼容模式会显示错乱，需手动切到"极速模式"（Chromium 内核）。判断方法：打开系统后若侧边栏、卡片、图表错位，几乎都是兼容模式导致，请优先检查浏览器模式。
+</div>
+
+<h2>2.2　目录结构与文件作用</h2>
+<p>拿到系统压缩包后，解压得到的目录结构如下。理解每个目录的用途，有助于后续部署、改题库与排障。</p>
+<pre><code>SDN学习系统/
+├── index.html            # 应用入口（双击它即可运行）
+├── 启动系统.sh           # Linux/macOS 一键启动脚本
+├── 启动系统.bat          # Windows 一键启动脚本
+├── assets/
+│   ├── css/style.css     # 界面样式与设计系统（含浅/深色主题）
+│   ├── js/
+│   │   ├── store.js      # 学习状态存储与统计（localStorage）
+│   │   ├── charts.js     # 自研 SVG 图表（环形/饼/趋势/条形）
+│   │   └── app.js        # 主程序：路由、练习、题库、分析等
+│   ├── logo-white.png / logo-dark.png   # 校名标识（白/深底）
+│   ├── emblem.png        # 校徽
+│   └── favicon.ico
+├── data/
+│   ├── bank.js           # 题库索引与章节元信息
+│   └── bank_c01.js … bank_c10.js  # 10 章题目数据（344 题）
+├── server/
+│   └── serve.py          # 可选：本地静态服务器（Python）
+└── docs/                 # 本指导书及其构建脚本（不影响系统运行）</code></pre>
+
+<div class="note">
+  <b>说明</b>
+  <code>data/</code> 与 <code>assets/</code> 是系统运行的必备目录，移动或改名会导致加载失败。<code>docs/</code> 仅包含本指导书，可整体删除而不影响系统使用。
+</div>
+
+<h2>2.3　三种启动方式</h2>
+<p>根据使用场景选择其一即可。三种方式加载的是同一套文件，功能完全一致，区别仅在"如何打开"。</p>
+<table>
+  <thead><tr><th style="width:30mm">方式</th><th>适用场景</th><th>操作</th><th style="width:30mm">优缺点</th></tr></thead>
+  <tbody>
+    <tr><td>① 双击</td><td>个人快速使用</td><td>直接双击 <code>index.html</code></td><td>最省事；个别浏览器限制字体</td></tr>
+    <tr><td>② 启动脚本</td><td>机房 / 教室演示</td><td>双击 <code>启动系统.bat</code> 或 <code>./启动系统.sh</code></td><td>自动起服务器并开浏览器</td></tr>
+    <tr><td>③ 静态服务器</td><td>局域网多机 / 长期部署</td><td>运行 <code>python3 server/serve.py</code></td><td>可多人访问；需 Python</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3.1　方式一：直接双击 index.html</h3>
+<ol class="steps">
+  <li>解压系统到本地任意目录（路径不要含中文空格过长亦可，但建议纯英文路径）。</li>
+  <li>进入目录，双击 <code>index.html</code>。</li>
+  <li>浏览器自动打开，进入「概览」页即表示成功。</li>
+</ol>
+<div class="warn">
+  <b>注意</b>
+  以 <code>file://</code> 方式打开时，Chrome/Edge 出于安全策略可能限制部分字体与本地资源的加载，界面仍可正常使用，仅个别图标字体可能不完美。若追求完全一致的效果，请用方式二或三。
+</div>
+
+<h3>2.3.2　方式二：使用自带启动脚本</h3>
+<p>系统根目录提供了跨平台启动脚本，它们本质是启动一个本地静态服务器并自动打开浏览器，避免 <code>file://</code> 的限制。</p>
+<ul>
+  <li><strong>Windows</strong>：双击 <code>启动系统.bat</code>。</li>
+  <li><strong>Linux / macOS</strong>：在终端执行 <code>./启动系统.sh</code>（首次需 <code>chmod +x 启动系统.sh</code> 赋予执行权限）。</li>
+</ul>
+<pre><code># Linux / macOS 首次使用
+chmod +x 启动系统.sh
+./启动系统.sh</code></pre>
+<div class="tip">
+  <b>技巧</b>
+  脚本默认访问 <code>http://127.0.0.1:8080</code>。若 8080 被占用，脚本会自动寻找下一个可用端口（8081、8082…），请注意终端窗口提示的实际地址。
+</div>
+
+<h3>2.3.3　方式三：Python 静态服务器</h3>
+<p>对于任意一台装有 Python 3 的机器（Linux 服务器、macOS、Windows 均自带或易装），可用内置服务器托管：</p>
+<pre><code># 默认 http://127.0.0.1:8080 ，自动打开浏览器
+python3 server/serve.py
+
+# 指定端口
+python3 server/serve.py --port 9000
+
+# 允许局域网其他机器访问（机房演示）
+python3 server/serve.py --host 0.0.0.0
+
+# 服务器环境不自动开浏览器
+python3 server/serve.py --host 0.0.0.0 --no-browser</code></pre>
+
+<h2>2.4　启动脚本 / 服务器参数详解</h2>
+<p><code>server/serve.py</code> 提供了三个命令行参数，下表说明其含义与典型取值。</p>
+<table>
+  <thead><tr><th style="width:42mm">参数</th><th style="width:34mm">默认值</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>--host</code></td><td>127.0.0.1</td><td>监听地址；设为 <code>0.0.0.0</code> 可接收局域网请求</td></tr>
+    <tr><td><code>--port</code></td><td>8080</td><td>起始端口；被占用时自动向后寻找</td></tr>
+    <tr><td><code>--no-browser</code></td><td>关闭</td><td>加上后不自动打开浏览器（服务器常用）</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <b>说明</b>
+  服务器对所有响应附加了 <code>Cache-Control: no-store</code> 头，因此<strong>修改题库后无需手动清缓存，刷新即可生效</strong>。这对教师在课堂上临时增删题目特别有用。
+</div>
+
+<h2>2.5　机房集中部署</h2>
+<p>机房环境通常为"一台教师机 + 多台学生机"。推荐两种部署形态：</p>
+
+<h3>2.5.1　学生机本地运行（推荐）</h3>
+<ol class="steps">
+  <li>将系统文件夹通过电子教室软件"下发"到每台学生机的同一路径（如 <code>D:\sdn\</code>）。</li>
+  <li>在学生机桌面建立 <code>启动系统.bat</code> 的快捷方式，重命名为「SDN 学习系统」。</li>
+  <li>上课时学生双击快捷方式即可。学习记录各自保存在本机，互不干扰。</li>
+</ol>
+
+<h3>2.5.2　教师机集中托管（局域网）</h3>
+<ol class="steps">
+  <li>在教师机运行 <code>python3 server/serve.py --host 0.0.0.0 --no-browser</code>。</li>
+  <li>记录终端显示的局域网地址，如 <code>http://192.168.1.10:8080/</code>。</li>
+  <li>将地址投影或发到班级群，学生机浏览器访问即可。</li>
+</ol>
+<div class="warn">
+  <b>注意</b>
+  集中托管模式下，<em>所有学生的记录仍保存在各自浏览器本地</em>，服务器不存储任何学习数据。该模式只是"共用一份程序文件"，并非"共用一个账号系统"。
+</div>
+
+<h2>2.6　通过校园网 / 局域网长期访问</h2>
+<p>若希望学生校外也能访问（如作为课程资源站），可把系统部署到校内一台长期开机的服务器，前端用 Nginx 反向代理即可。最小化 Nginx 配置示例：</p>
+<pre><code>server {
+    listen 80;
+    server_name sdn.example.edu.cn;
+    root /var/www/sdn;          # 指向解压后的系统目录
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-store";
+    }
+}</code></pre>
+<div class="danger">
+  <b>警告</b>
+  对外发布前，请确认已删除或保护 <code>docs/</code> 目录（本指导书的构建脚本与中间文件），避免暴露内部路径；同时<em>不要</em>在公网以 <code>--host 0.0.0.0</code> 直接暴露 <code>serve.py</code> 的调试服务器，生产环境务必使用 Nginx 等正式服务器并设置访问限制。
+</div>
+
+<h2>2.7　部署检查清单</h2>
+<p>部署完成后，用下面清单逐项确认（任一不过则跳到对应章节或第 11 章）：</p>
+<table>
+  <thead><tr><th style="width:46mm">检查项</th><th>通过标准</th><th style="width:30mm">异常处理</th></tr></thead>
+  <tbody>
+    <tr><td>页面能打开</td><td>「概览」页正常显示，无白屏</td><td>第 11 章 11.1</td></tr>
+    <tr><td>侧边栏完整</td><td>9 个导航项均可见可点</td><td>第 11 章 11.2</td></tr>
+    <tr><td>题库已加载</td><td>「关于系统」显示共 344 题</td><td>第 11 章 11.4</td></tr>
+    <tr><td>图表能渲染</td><td>「数据分析」有环形/趋势图</td><td>第 11 章 11.5</td></tr>
+    <tr><td>记录能保存</td><td>答一题后刷新仍在</td><td>第 11 章 11.3</td></tr>
+    <tr><td>版本正确</td><td>「关于系统」版本 v2.0 / 题库 3.1.0</td><td>第 2.8 节</td></tr>
+  </tbody>
+</table>
+
+<h2>2.8　版本与升级</h2>
+<p>系统与题库分别独立版本号：系统版本形如 <code>v2.0</code>，题库版本形如 <code>3.1.0</code>。升级时二者通常分别处理。</p>
+<h3>2.8.1　升级系统程序</h3>
+<p>用新版本文件夹整体覆盖旧文件夹即可。由于学习记录存在浏览器 localStorage 而非文件，<em>覆盖程序不会丢失学习数据</em>。建议覆盖前用「设置 → 导出数据」备份一次（第 8 章）。</p>
+<h3>2.8.2　升级题库</h3>
+<p>题库升级只需替换 <code>data/bank.js</code> 与 <code>data/bank_c01.js … c10.js</code>。注意：新题库若调整了题目编号，旧的学习记录中已作答的题目可能与新编号不匹配，系统会忽略无法匹配的记录（不会报错）。</p>
+
+<div class="tip">
+  <b>技巧</b>
+  想知道手上系统版本？打开「关于系统」页面，顶部即显示"2026 教学版 · 题库版本 3.1.0 · 更新于 2026-10-30"，底部显示"v2.0"。本书所有截图与步骤均对应该版本。
+</div>
+
+<h2>2.9　部署预检与下一步</h2>
+<p>若启动阶段就遇到问题（端口占用、白屏、乱码），不要反复重启，请直接跳转第 11 章"启动类问题"按"现象—原因—处理"逐条排查。确认能正常进入「概览」后，进入第 3 章熟悉界面，再开始第一次练习。</p>
+<h2>2.10　容器化部署（Docker）</h2>
+<p>若学校已有 Docker 环境，可用极少量配置把系统封装为镜像，便于在实验云平台批量分发。最小 <code>Dockerfile</code>：</p>
+<pre><code>FROM nginx:alpine
+COPY . /usr/share/nginx/html/sdn
+EXPOSE 80
+# 默认即静态托管，无需额外启动脚本</code></pre>
+<p>构建与运行：</p>
+<pre><code>docker build -t sdn-learn .
+docker run -d -p 8088:80 --name sdn sdn-learn
+# 访问 http://服务器IP:8088/sdn/</code></pre>
+<div class="note">
+  <b>说明</b>
+  用 Nginx 镜像而非 <code>serve.py</code> 的原因：Nginx 更适合长期高并发，且自带缓存与安全策略。无论哪种方式，系统本身都是纯静态文件，镜像里不含任何后端逻辑。
+</div>
+
+<h2>2.11　部署常见问题速查</h2>
+<p>部署阶段的高频问题先在此汇总，详细处置见第 11 章。</p>
+<table>
+  <thead><tr><th style="width:40mm">现象</th><th>最可能原因</th><th style="width:34mm">首选处理</th></tr></thead>
+  <tbody>
+    <tr><td>双击白屏</td><td>文件缺失/安全软件拦截</td><td>改用启动脚本或服务器</td></tr>
+    <tr><td>局域网访问不了</td><td>未 --host 0.0.0.0 / 防火墙</td><td>加参数并放行端口</td></tr>
+    <tr><td>改题库不生效</td><td>浏览器缓存</td><td>用 serve.py 或强刷</td></tr>
+    <tr><td>端口被占用</td><td>已有实例在跑</td><td>脚本自动顺延端口</td></tr>
+  </tbody>
+</table>
+
+<h2>2.12　部署验收样例</h2>
+<p>一份可粘贴的机房验收记录，供管理员留存：</p>
+<pre><code>【SDN 学习系统部署验收】
+日期：____  部署机：____  方式：□脚本 □serve.py □Docker/Nginx
+- 访问地址：http://____:____/
+- 概览页正常：□是 □否
+- 关于系统显示 344 题：□是 □否（实际 ____ 题）
+- 学生机 A 访问：□正常 □异常
+- 学生机 B 访问：□正常 □异常
+- 备注：__________________________</code></pre>
+<h2>2.13　部署误区与教师提示</h2>
+<ul>
+  <li><strong>误区</strong>：试图找数据库或后端来"启动"。本系统是纯静态前端，没有服务端逻辑。</li>
+  <li><strong>误区</strong>：用 IE 打开后判定"系统坏了"。实则是浏览器不兼容，换 Chrome/Edge 即可。</li>
+  <li><strong>教师提示</strong>：机房批量部署用"下发文件夹 + 桌面快捷方式"最稳，避免逐机配置。</li>
+</ul>
+<h2>2.14　启动日志解读</h2>
+<p>用 <code>serve.py</code> 启动时，终端会打印关键信息，下表帮助快速判断状态。</p>
+<table>
+  <thead><tr><th style="width:54mm">日志行</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td><code>站点目录 : /path/to/sdn</code></td><td>服务根目录，应与系统目录一致</td></tr>
+    <tr><td><code>访问地址 : http://127.0.0.1:8080/</code></td><td>本机访问地址</td></tr>
+    <tr><td><code>局域网 : http://192.168.x.x:8080/</code></td><td>仅 <code>--host 0.0.0.0</code> 时显示</td></tr>
+    <tr><td><code>[时间] GET /index.html</code></td><td>正常请求日志</td></tr>
+    <tr><td>端口被占用自动顺延</td><td>实际地址以打印为准</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b>技巧</b>若终端没有任何"访问地址"输出，多半是 <code>index.html</code> 不在脚本所在目录的上级；确认运行位置或用绝对路径。</div>
+<h2>2.15　本章要点速查卡</h2>
+<ul class="tight">
+  <li>三种启动：双击 index.html / 启动脚本 / 静态服务器。</li>
+  <li>端口占用：脚本自动顺延 8081、8082…，以终端显示为准。</li>
+  <li><code>file://</code> 限制：字体/资源加载受限，建议用服务器方式。</li>
+  <li>机房部署：下发文件夹 + 桌面快捷方式最稳。</li>
+  <li>长期发布：Nginx 反代，<em>勿</em>用 <code>--host 0.0.0.0</code> 暴露调试服务器。</li>
+</ul>
+<h2>2.16　部署前预检清单</h2>
+<ol class="steps">
+  <li>确认目标机 OS 与浏览器版本（第 2.1 节）。</li>
+  <li>解压后确认 <code>index.html</code> 与 <code>data/</code>、<code>assets/</code> 同在。</li>
+  <li>选启动方式：个人双击、机房脚本、服务器 <code>serve.py</code>。</li>
+  <li>打开验证「概览」正常、「关于系统」显示 344 题。</li>
+  <li>如对外发布，配置 Nginx 并限制 <code>docs/</code> 访问。</li>
+</ol>
+</section>

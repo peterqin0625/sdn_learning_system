@@ -1,0 +1,300 @@
+<section>
+<h1><span class="num">附录 G</span>典型例题精解</h1>
+
+<div class="lead">本附录汇集 44 道 SDN 典型例题，按"OpenFlow 流表 → 南向协议与控制器 → OVS 与 Mininet → VXLAN/EVPN → NFV → 华为 iMaster NCE 园区 → 可观测性 → 可编程数据面"八个专题组织。每题给出<b>题目、解析、答案、拓展</b>四段，重点不在于"选哪个选项"，而在于把题目背后的控制面—数据面交互、协议字段含义与工程取舍讲清楚。建议先遮住答案自述一遍，再对照解析查漏；同一专题连续做对 3 题，即说明该专题已具备迁移能力。</div>
+
+<p class="small">本附录所有例题均为综合性思考题，难度以"进阶—挑战"为主，适合在学完对应章节、做完系统中该章自测卷之后作为拔高训练。题号不带系统题库编号，可单独使用或与系统题库配套使用。</p>
+
+<h2>G.1　OpenFlow 流表与匹配</h2>
+<p>OpenFlow 是 SDN 南向接口事实标准，流表（flow table）、匹配域（match fields）、指令（instructions）与动作集（action set）是其核心概念。本组例题聚焦"数据包如何在交换机内被处理"。</p>
+
+<h3>G-01　table-miss 与 Packet-In 触发</h3>
+<p><b>题目：</b>一台 OpenFlow 1.3 交换机收到一个数据包，首张流表（table 0）中仅存在一条 table-miss 流表项，其 instructions 为 <code>apply-actions: output=CONTROLLER</code>。请说明交换机从收包到转发的完整流程。</p>
+<p><b>解析：</b>table-miss 是匹配域全通配、优先级为 0 的特殊流表项。当数据包在所有流表中都未命中更高优先级的精确/通配表项时，便会命中 table-miss。此处其动作是把数据包封装为 Packet-In 消息上送控制器，而非直接丢弃或转发。</p>
+<p><b>答案：</b>交换机会将该数据包（或其在缓冲区中的引用 buffer_id）封装为 Packet-In 消息经安全通道上送控制器；控制器经应用逻辑决策后，可下发 Packet-Out 临时处理该包，或下发 Flow-Mod 安装新流表项。后续同特征（如同一五元组）的数据包命中已安装表项，按动作集转发，不再上送控制器。</p>
+<p><b>拓展：</b>若将 table-miss 动作改为 <code>drop</code>，则所有未命中包被静默丢弃且不上送——这是"默认拒绝"的安全基线做法；若删除 table-miss，则未命中包的行为由交换机实现决定，不可预测，部署时应避免。</p>
+
+<h3>G-02　流表流水线与 goto-table</h3>
+<p><b>题目：</b>某流水线包含 table 0～table 2。table 0 中一条表项匹配入端口后，instructions 为 <code>goto-table:1</code>；table 1 完成地址学习后 <code>goto-table:2</code>；table 2 才执行 <code>apply-actions:output</code>。请说明为什么要拆分多张表，而不是把逻辑都放进 table 0。</p>
+<p><b>解析：</b>OpenFlow 的流水线（pipeline）允许一张表处理完后通过 goto-table 进入下一张表继续匹配，形成"表链"。这种分层让每张表职责单一：table 0 常做入口分类，中间表做策略/学习，末表做转发动作。</p>
+<p><b>答案：</b>拆分多表的好处是：①职责解耦，便于不同应用（如 ACL、QoS、转发）独立管理各自表；②中间表可复用，避免每条表项重复写全部匹配；③便于硬件按表级流水线实现线速处理。table 0 直接做全部动作会失去灵活性与可维护性。</p>
+<p><b>拓展：</b>不是所有实现都支持多表；OpenFlow 1.0 仅支持单表，验证环境时应先用 <code>ovs-ofctl dump-tables</code> 确认可用表数。</p>
+
+<h3>G-03　动作集与动作列表的执行顺序</h3>
+<p><b>题目：</b>table 0 中指令为 <code>write-actions: push-vlan, set-field vlan=10</code>，table 1 中指令为 <code>write-actions: output=2</code>。最终数据包是按"先 push-vlan 后 output"还是"先 output 后 push-vlan"处理？为什么？</p>
+<p><b>解析：</b>OpenFlow 区分两类动作下发方式：<code>apply-actions</code> 立即执行动作列表；<code>write-actions</code> 把动作写入"动作集"（action set），在流水线遍历结束、离开最后一张表时才按固定顺序统一执行。</p>
+<p><b>答案：</b>两条都是 write-actions，因此动作被累积进动作集。流水线结束后，动作集按 OpenFlow 规定的固定顺序（如 copy-ttl → dec-ttl → push-tag → pop-tag → set-field → … → output）执行，push-vlan/set-field 一定先于 output 完成。因此结果等价于"先加 VLAN 标签再转发到端口 2"。</p>
+<p><b>拓展：</b>若希望"立即输出不进动作集"，应使用 apply-actions；混淆二者是导致"标签未打上就已转发"类故障的常见原因。</p>
+
+<h3>G-04　通配匹配与 TCAM</h3>
+<p><b>题目：</b>为什么 OpenFlow 流表能够用"源 IP=10.0.0.0/8"这样的前缀做通配匹配，而传统二层交换机只能基于精确 MAC 查表？</p>
+<p><b>解析：</b>三层路由器的 IP 前缀匹配、SDN 流表的通配匹配，底层依赖 TCAM（三态内容寻址存储器），它支持 0/1/X 三态，X 即"不关心"位，可一次比较完成前缀/掩码匹配。</p>
+<p><b>答案：</b>传统二层交换机用 CAM 做精确 MAC 匹配（只支持 0/1 两态），无法表达通配；OpenFlow 流表的匹配域支持任意掩码，需 TCAM 才能线速完成"前缀 + 多字段通配"的并行查表。这也是流表项规模受 TCAM 容量限制的根本原因。</p>
+<p><b>拓展：</b>在 OVS 等软件交换机中，匹配靠哈希与元组空间（tuple space）而非 TCAM，因此项数近乎不受限但大表下查表效率不如硬件 TCAM。</p>
+
+<h3>G-05　计量表与组表</h3>
+<p><b>题目：</b>简述 OpenFlow 计量表（meter table）与组表（group table）的用途，并各举一例。</p>
+<p><b>解析：</b>计量表用于对流量做限速/着色（rate limiting / DSCP marking），组表用于"一对多"的转发策略复用，二者都是独立表结构，由流表项通过指令引用。</p>
+<p><b>答案：</b>计量表对匹配流量执行计量带（band），如超过 5 Mbps 则标记丢包或改写 DSCP，实现每流限速；组表有四种类型——all（广播/镜像）、select（等价多路径选一路）、indirect（单桶复用，便于策略统一修改）、fast-failover（按端口存活选路）。例如用 group "all" 实现入端口流量向多个监控端口镜像。</p>
+<p><b>拓展：</b>并非所有 OpenFlow 实现都支持计量表与全部组表类型；OVS 对 meter 的支持需较新版本且编译开启。</p>
+
+<h3>G-06　Packet-In 的 buffer_id 机制</h3>
+<p><b>题目：</b>控制器收到 Packet-In 后，若直接下发 Packet-Out，为什么要尽量复用报文在交换机中的 <code>buffer_id</code> 而不是把整包重新发回去？</p>
+<p><b>解析：</b>为节省安全通道带宽，交换机收到未知包时可只上送报文头部（如前 128 字节），整包暂存在交换机缓冲区，并用 buffer_id 标识。</p>
+<p><b>答案：</b>若控制器下发 Packet-Out 时带上同一 buffer_id，交换机就从本地缓冲区取出完整报文执行动作，仅传输控制指令而非整包，显著降低通道开销；只有当整包已随 Packet-In 全量上送（buffer_id=-1）时，Packet-Out 才需携带完整数据。</p>
+<p><b>拓展：</b>缓冲区容量有限，高突发未命中流量可能导致 buffer 溢出而丢包，这是"首包慢、控制器成为瓶颈"现象的来源之一。</p>
+
+<h3>G-07　set-field 改写字段</h3>
+<p><b>题目：</b>某控制器希望把进入端口 1 的所有数据包源 MAC 改为 00:00:00:00:00:01 再转发出端口 2。请写出对应的两条核心指令（用 OpenFlow 概念表述）。</p>
+<p><b>解析：</b>改写报文头部字段由 set-field 动作完成，通常与 output 动作配合；改写需在输出之前、属于动作集顺序的一部分。</p>
+<p><b>答案：</b>两条指令为：<code>write-actions: set-field(eth_src=00:00:00:00:00:01)</code> 与 <code>write-actions: output=2</code>（或合并为一条 apply-actions 列表 <code>set-field …, output:2</code>）。动作集按序执行后，端口 2 收到的是源 MAC 已被改写的数据包。</p>
+<p><b>拓展：</b>set-field 可改写 MAC/IP/VLAN/MPLS/校验和等；跨 VLAN 转发还需配合 push/pop VLAN 与 set-field vlan_vid。</p>
+
+<h3>G-08　多控制器角色</h3>
+<p><b>题目：</b>OpenFlow 支持多控制器，角色分为 equal、master、slave。简述三者在"能否下发流表""能否收到异步消息"上的区别。</p>
+<p><b>解析：</b>为提高可靠性，交换机会与多个控制器建立通道，并通过 Role-Request 消息协商各自角色，避免脑裂式重复下发。</p>
+<p><b>答案：</b>equal：所有控制器平等，均可读写流表、接收异步消息，需应用层自行协调；master：唯一主用，可读写并接收异步消息；slave：只读、不接收 Packet-In 等异步消息，仅作热备。故障切换时主用变 slave、备用水主用。</p>
+<p><b>拓展：</b>ONOS 等分布式控制器内部用集群一致性协议协调"逻辑上的单一主用"，对外呈现为一个控制器，角色协商发生在集群内部而非单纯依赖 OpenFlow 角色。</p>
+
+<h2>G.2　南向协议与控制器</h2>
+<p>控制器是 SDN 的"大脑"。本组关注控制器与交换机之间、控制器与应用之间的关键协议与框架。</p>
+
+<h3>G-09　OpenFlow 与 OVSDB 的职责边界</h3>
+<p><b>题目：</b>为什么管理 Open vSwitch 既要 ovs-ofctl（OpenFlow）又要 ovs-vsctl（OVSDB）？二者分别管什么？</p>
+<p><b>解析：</b>OpenFlow 负责"数据面转发行为"（流表），而交换机的"配置面"（网桥、端口、隧道、队列等存在性）由 OVSDB 管理，二者协议与作用层次不同。</p>
+<p><b>答案：</b>ovs-vsctl 通过 OVSDB 协议管理交换机的配置状态：创建/删除网桥 br0、增删端口、配置 vxlan 隧道、设置控制器地址等"静态结构"；ovs-ofctl 通过 OpenFlow 管理运行时的流表项、查看统计、做匹配动作。改端口用 vsctl，改转发用 ofctl，混淆是初学者最常见的命令误用。</p>
+<p><b>拓展：</b>在纯 SDN 架构中，OVSDB 也可由控制器的 OVSDB 管理插件接管，实现"配置也由控制面下发"。</p>
+
+<h3>G-10　ONOS 意图框架</h3>
+<p><b>题目：</b>在 ONOS 中，应用不直接写流表，而是提交"意图（Intent）"。简述意图框架把"连接主机 A 与主机 B"翻译成流表的优势。</p>
+<p><b>解析：</b>ONOS 的 Intent 是声明式 API：应用只说"要什么连通性"，框架负责选路、生成 FlowRule、处理故障重路由与冲突仲裁。</p>
+<p><b>答案：</b>优势：①解耦——应用不必感知拓扑变化；②自动故障恢复——链路/交换机失效时 Intent 框架重新编译并下发新流表；③冲突仲裁——多应用意图冲突由框架统一裁决；④可移植——底层换了交换机型号，Intent 不变。最终框架把意图编译成逐交换机的 FlowRule 下发。</p>
+<p><b>拓展：</b>若需精细控制（如特定优先级、计量），可直接用 FlowRule/Objective API 绕过 Intent，代价是自行处理重路由。</p>
+
+<h3>G-11　OpenDaylight MD-SAL</h3>
+<p><b>题目：</b>简述 OpenDaylight 中 MD-SAL（Model-Driven Service Abstraction Layer）的作用，以及 YANG 模型在其中的地位。</p>
+<p><b>解析：</b>ODL 以 YANG 为建模语言，MD-SAL 是基于 YANG 模型生成的数据存储与消息总线，是各模块（应用、协议插件、北向接口）的中枢。</p>
+<p><b>答案：</b>MD-SAL 提供统一的、由 YANG 模型驱动的数据树（配置树与运营树）与 RPC/通知机制。插件（如 OpenFlow、NETCONF、BGP）把设备状态写入数据树，应用从数据树读状态、下发配置，北向 RESTCONF 也映射自同一 YANG。YANG 模型决定了"有哪些数据、什么结构、能调什么 RPC"，是整个系统的契约。</p>
+<p><b>拓展：</b>早期 AD-SAL（基于 API 而非模型）已被废弃，学习新版 ODL 应聚焦 MD-SAL + YANG + RESTCONF/NETCONF。</p>
+
+<h3>G-12　Ryu 通过 REST 下发流表</h3>
+<p><b>题目：</b>某教学用 Ryu 应用提供 REST 接口。若要删除某交换机上所有优先级低于 100 的流表项，应调用哪类操作？为什么不能只靠"清空全部"？</p>
+<p><b>解析：</b>Ryu 的 ofctl_rest 模块把 OpenFlow 操作暴露为 REST。删除流表项需指定匹配与优先级条件，避免误删关键表项。</p>
+<p><b>答案：</b>应调用 DELETE 方法（如 <code>DELETE /stats/flowentry/clear</code> 配 body 指定 dpid 与 priority 区间）或 <code>delete_strict</code>。不能"清空全部"，因为 table-miss、防环、管理通道保活等表项被删会导致交换机失联或全网中断；生产环境应最小授权、按条件删除。</p>
+<p><b>拓展：</b>下发前先用 GET <code>/stats/flow/&lt;dpid&gt;</code> 查看现有表项，确认操作范围。</p>
+
+<h3>G-13　控制器监听端口</h3>
+<p><b>题目：</b>OpenFlow 交换机连接控制器时默认使用哪些 TCP 端口？为什么有时会看到 6633 也会看到 6653？</p>
+<p><b>解析：</b>IANA 为 OpenFlow 分配了两个端口：6633 是早期默认，6653 是后期官方分配的标准端口。</p>
+<p><b>答案：</b>6633 是 OpenFlow 1.0 时代的默认端口，6653 是 IANA 正式分配的 OpenFlow 端口。许多实现同时监听两者以兼容旧设备。配置交换机控制器地址时必须与控制器实际监听端口一致，否则连接一直处于"等待"状态。</p>
+<p><b>拓展：</b>TLS 加密通道通常使用 6634/6654；排障连不上时先 <code>ss -lntp</code> 确认控制器监听端口与防火墙放行。</p>
+
+<h3>G-14　分布式控制器的状态一致性</h3>
+<p><b>题目：</b>一个 3 节点 ONOS 集群中，某节点写入一条主机位置信息，另一节点为何能立即读到？说明其背后的存储机制与一致性模型。</p>
+<p><b>解析：</b>分布式控制器用一致性键值存储（ONOS 用基于 Raft 的 consistent map）在多节点间复制状态，保证控制面全局视图一致。</p>
+<p><b>答案：</b>ONOS 的核心状态（设备、链路、主机、意图）存于 Raft 复制的 consistent map，写入需多数派确认后提交，因此其他节点最终（通常毫秒级）可见。这保证了即便单节点故障，集群仍有完整拓扑视图。代价是写延迟略增与分区时的不可用（CAP 中偏向 CP）。</p>
+<p><b>拓展：</b>另一类（如某些 gossip 方案）提供最终一致性，读取可能短暂陈旧；理解所用控制器的 CP/AP 取向，才能正确设计高可用。</p>
+
+<h2>G.3　Open vSwitch 与 Mininet</h2>
+<p>OVS 与 Mininet 是动手实验的基石。本组关注命令语义与常见误用。</p>
+
+<h3>G-15　ovs-vsctl 与 ovs-ofctl 的区分</h3>
+<p><b>题目：</b>要让 OVS 把 br0 连上控制器，应该用 vsctl 还是 ofctl？要查看 br0 当前有几条流表项，又该用哪个？</p>
+<p><b>解析：</b>前者属于配置面（OVSDB），后者属于数据面（OpenFlow），职责见 G-09。</p>
+<p><b>答案：</b>连控制器用 <code>ovs-vsctl set-controller br0 tcp:127.0.0.1:6653</code>（配置面）；查流表项用 <code>ovs-ofctl dump-flows br0</code>（数据面）。把"设控制器"误用 ofctl、把"看流表"误用 vsctl，是连接不上控制器却查不出原因的典型错误。</p>
+<p><b>拓展：</b>也可用 <code>ovs-vsctl list controller br0</code> 看控制器连接状态（is_connected 字段），先确认连上再用 ofctl 查表。</p>
+
+<h3>G-16　Mininet 自定义拓扑</h3>
+<p><b>题目：</b>给定一个脚本 <code>mn --custom topo.py --topo mytopo --controller remote</code>，说明 --custom 与 --topo 的作用，以及 --controller remote 意味着什么。</p>
+<p><b>解析：</b>Mininet 支持用 Python 定义任意拓扑类；--controller remote 表示不启动内置控制器，等待外部控制器连接。</p>
+<p><b>答案：</b>--custom topo.py 载入自定义 Python 文件，--topo mytopo 指定其中名为 mytopo 的拓扑类（如多叶子树、胖树）；--controller remote 使 Mininet 不自带控制器，交换机将尝试连接外部（如 ONOS/Ryu）控制器地址。教学中常配合 Ryu 远程控制器做实验。</p>
+<p><b>拓展：</b>忘记加 remote 时 Mininet 会起一个内置 learning switch，导致"看不到 Packet-In"——排查 SDN 实验无流表时先确认控制器模式。</p>
+
+<h3>G-17　dpctl 与 ovs-ofctl 的区别</h3>
+<p><b>题目：</b><code>dpctl</code> 与 <code>ovs-ofctl</code> 都能"看流表"，它们针对的对象有何不同？</p>
+<p><b>解析：</b>dpctl 是 Mininet 自带工具，面向"datapath"（软件交换内核），ovs-ofctl 面向 OVS 的 OpenFlow 接口。</p>
+<p><b>答案：</b><code>dpctl</code> 直接操作 Mininet 内部交换机的内核 datapath 流表（不一定是 OpenFlow 语义）；<code>ovs-ofctl</code> 通过 OpenFlow 协议与 OVS 交互，看到的是 OpenFlow 流表项。在 OVS 实验里两者结果常一致，但 dpctl 不经过 OpenFlow，不能反映控制器下发的真实流表视图，排障应以 ovs-ofctl 为准。</p>
+<p><b>拓展：</b>在 user-space 交换机（--switch user）下 dpctl 与 ofctl 差异更明显。</p>
+
+<h3>G-18　OVS 端口类型</h3>
+<p><b>题目：</b>列举 OVS 常见端口类型，并说明 patch 端口通常用于什么场景。</p>
+<p><b>解析：</b>OVS 端口类型决定该端口在虚拟网络中的角色，配置由 vsctl 完成。</p>
+<p><b>答案：</b>常见类型：normal（普通网卡/虚拟口）、internal（OVS 内部虚拟接口，可作管理 IP）、patch（连接两个网桥的虚拟中继）、vxlan/gre/genev 等隧道端口（overlay 互联）、tap（接虚拟机）。patch 端口常用于把 br-int（计算节点集成桥）与 br-ex（外部桥）对接，或将不同功能网桥串联，避免走内核路由。</p>
+<p><b>拓展：</b>隧道端口需指定远端 IP 与 key（如 VNI）；跨主机 overlay 不通时先查隧道端口的 remote_ip 与 key 是否两端一致。</p>
+
+<h3>G-19　Mininet 链路参数</h3>
+<p><b>题目：</b>如何在 Mininet 中构造"带宽 10 Mbps、延迟 5 ms、丢包率 1%"的链路，用于验证 SDN 负载均衡效果？</p>
+<p><b>解析：</b>Mininet 的 link 支持在拓扑定义中设置带宽、延迟、丢包、抖动等约束，底层用 tc 实现。</p>
+<p><b>答案：</b>在自定义拓扑中用 <code>self.addLink(h1, s1, bw=10, delay='5ms', loss=1)</code> 声明链路约束；或用 CLI 的 <code>link h1 s1 down/up</code> 动态变化。这样可在单机上模拟广域网特征，验证控制器在多链路 ECMP 下的分发与在丢包下的重路由。</p>
+<p><b>拓展：</b>Mininet 的带宽限制是"尽力"的，且共用主机 CPU，高负载下实测值会偏离设定，做性能结论需谨慎。</p>
+
+<h3>G-20　内核态与用户态 datapath</h3>
+<p><b>题目：</b>OVS 有 kernel datapath 与 userspace（DPDK）datapath 两种，简述各自适用场景。</p>
+<p><b>解析：</b>datapath 决定包处理路径：内核态走内核模块转发快但改功能需重编内核；用户态走 DPDK 用户态轮询，性能高且灵活。</p>
+<p><b>答案：</b>内核 datapath 是默认，零拷贝、开销低，适合一般教学与中小流量；userspace/DPDK datapath 绕过内核、用户态轮询，吞吐与时延更优，适合高性能 NFV、vSwitch 密集型场景，但占用专用 CPU 核。选择取决于性能需求与是否接受用户态占用。</p>
+<p><b>拓展：</b>无论哪种 datapath，流表匹配 miss 都上送用户态 ovs-vswitchd，由 slow path 处理或上送控制器。</p>
+
+<h2>G.4　VXLAN 与 EVPN</h2>
+<p>Overlay 是数据中心与云网络的事实方案。本组聚焦 VXLAN 封装与 EVPN 控制面。</p>
+
+<h3>G-21　VXLAN 基础封装</h3>
+<p><b>题目：</b>VXLAN 用什么传输、外层目的端口是多少、内层靠什么字段区分不同租户网络？</p>
+<p><b>解析：</b>VXLAN 是 MAC-in-UDP 的 overlay，把二层帧封装在 UDP 中，借 Underlay IP 网络传输。</p>
+<p><b>答案：</b>VXLAN 在 UDP 之上封装，标准目的端口为 4789；用 24 位 VNI（VXLAN Network Identifier）标识租户二层网络，因此可支持约 1600 万个逻辑网络，远超 VLAN 的 4094 个。外层是 Underlay 的三层 IP 转发，内层是租户二层帧。</p>
+<p><b>拓展：</b>VNI 24 位 → 2^24≈1677 万；这正是云厂商能大规模隔离租户的关键。</p>
+
+<h3>G-22　VTEP 与 Underlay/Overlay</h3>
+<p><b>题目：</b>解释 VTEP 的作用，并说明 Underlay 网络与 Overlay 网络分别承担什么职责。</p>
+<p><b>解析：</b>VTEP（VXLAN Tunnel End Point）是 overlay 的边缘封装/解封装点，通常位于交换机或 hypervisor。</p>
+<p><b>答案：</b>VTEP 在虚拟机/租户流量进入 Underlay 时打上 VXLAN 头（封装源/目的 VTEP IP、VNI），到达对端 VTEP 时解封装还原二层帧。Underlay 只负责基于外层 IP 的任意点到点可达（通常用 ECMP 三层 fabric）；Overlay 在逻辑上重建租户专属二层域，二者解耦使租户网络不受物理拓扑限制。</p>
+<p><b>拓展：</b>Underlay 用 ECMP 做多路径，要求 VXLAN 外层采用可哈希的 5 元组（常借助 UDP 源端口熵），否则负载不均。</p>
+
+<h3>G-23　EVPN 路由类型</h3>
+<p><b>题目：</b>EVPN 作为 VXLAN 的控制平面，Type 2 与 Type 3 路由分别传播什么信息？</p>
+<p><b>解析：</b>EVPN 用 BGP 在多 VTEP 间分发 MAC/IP 可达性，取代手工泛洪或组播。</p>
+<p><b>答案：</b>Type 2（MAC/IP 通告）携带主机 MAC 与可选 IP，使远端 VTEP 学到"某 MAC 在某 VNI、经某 VTEP 可达"；Type 3（Inclusive Multicast）通告 VTEP 属于某广播域，用于建立 BUM 流量的复制树。二者配合实现"控制面学习、数据面按需封装"，避免未知单播泛洪。</p>
+<p><b>拓展：</b>Type 5 用于发布 IP 前缀（L3 VXLAN/IRB 互联），实现跨子网与外部路由互通。</p>
+
+<h3>G-24　BUM 流量的头端复制</h3>
+<p><b>题目：</b>在没有组播的 Underlay 中，VXLAN 如何处理广播、未知单播、组播（BUM）流量？什么是头端复制（ingress replication）？</p>
+<p><b>解析：</b>BUM 无法靠单播转发，需复制到同一 VNI 的所有远端 VTEP。</p>
+<p><b>答案：</b>头端复制指：源 VTEP 收到 BUM 帧时，按该 VNI 的成员列表，把帧分别封装发往每个远端 VTEP（即"单播化复制"）。优点是不依赖 Underlay 组播；缺点是源端重复封装、带宽开销随成员数线性增长。EVPN Type 3 正是用来自动发现并维护这份复制成员列表。</p>
+<p><b>拓展：</b>大规模下也可用 Underlay 组播（PIM）或 EVPN 的 Assisted Replication 降低源端压力。</p>
+
+<h3>G-25　VXLAN 与 VLAN 的规模对比</h3>
+<p><b>题目：</b>既然 VLAN 也能隔离二层，为什么现代数据中心普遍转向 VXLAN？至少给出两点理由。</p>
+<p><b>解析：</b>VLAN 受 12 位 VLAN ID 与二层范围限制，难以满足云的规模与灵活性。</p>
+<p><b>答案：</b>两点：①规模——VLAN ID 仅 4094 个，VXLAN 的 VNI 有 1677 万个，适配多租户云；②跨越三层——VLAN 受二层广播域限制，VXLAN 借 Underlay IP 可在三层网络上构建任意二层 overlay，支持虚拟机跨机架/跨数据中心迁移而不改 IP。此外 VXLAN 配合 EVPN 后具备控制面学习能力，优于依赖泛洪的 VLAN。</p>
+<p><b>拓展：</b>VXLAN 不是"替代"而是"overlay"，底层仍依赖健壮的三层 Underlay（常常是 SDN 控制的 Spine-Leaf fabric）。</p>
+
+<h3>G-26　集中式与分布式网关</h3>
+<p><b>题目：</b>在 VXLAN 网络中，三层网关（IRB）放在"集中式网关"还是"分布式任播网关"各有什么利弊？</p>
+<p><b>解析：</b>跨子网互访需网关做 IRB（Integrated Routing and Bridging），网关位置影响流量路径与扩展性。</p>
+<p><b>答案：</b>集中式网关：所有跨子网流量都绕行网关设备，配置简单、策略集中，但易成瓶颈且流量绕远；分布式任播网关：每个 VTEP/Leaf 都配置同一任播 IP 作网关，本地终结、流量就近路由，时延低、可扩展，但要求控制面（EVPN Type 5）正确分发路由且任播地址一致。园区/云大规模多用分布式。</p>
+<p><b>拓展：</b>分布式任播下任意播 IP 一致是关键，错配会导致 ARP 混乱与路由黑洞。</p>
+
+<h2>G.5　网络功能虚拟化（NFV）</h2>
+<p>NFV 与 SDN 常被并提，但关注点不同。本组澄清二者关系与 MANO 体系。</p>
+
+<h3>G-27　SDN 与 NFV 的关系</h3>
+<p><b>题目：</b>SDN 与 NFV 经常被一起提及，但二者解决的是不同层面的问题。请分别说明并举例二者如何协同。</p>
+<p><b>解析：</b>SDN 解决"网络如何被控制/编程"（控制面与转发面分离），NFV 解决"网络功能如何布署"（用通用服务器替代专用硬件）。</p>
+<p><b>答案：</b>SDN 关注网络行为的集中控制与转发抽象；NFV 关注把防火墙、NAT、负载均衡等 VNF 跑在通用 x86/虚拟化平台上。协同例子：SDN 控制器为一条服务功能链（SFC）编排流量路径，而链上的每个节点是一个由 NFV 平台（MANO）实例化出来的 VNF——SDN 管"路"，NFV 管"节点"。</p>
+<p><b>拓展：</b>二者互补不替代：没有 SDN，NFV 仍可用传统路由；没有 NFV，SDN 仍可控物理设备，但组合能最大化灵活性。</p>
+
+<h3>G-28　MANO 三件套</h3>
+<p><b>题目：</b>ETSI NFV 架构中的 MANO 指什么？VIM、VNFM、NFVO 各自职责。</p>
+<p><b>解析：</b>MANO（Management and Orchestration）是 NFV 的管理编排总称，由三个功能块组成。</p>
+<p><b>答案：</b>VIM（Virtualized Infrastructure Manager）管理 NFVI 的计算/存储/网络资源（如 OpenStack）；VNFM（VNF Manager）负责单个 VNF 的生命周期（实例化、扩缩容、终止）；NFVO（NFV Orchestrator）做跨 VNF 的端到端编排、资源授权与服务链编排。三者协同完成"申请资源→实例化网元→串成服务"。</p>
+<p><b>拓展：</b>注意 MANO 管的是虚拟化层与 VNF，物理网络 Underlay 通常由 SDN 控制器另行管理。</p>
+
+<h3>G-29　VNF 与 NFVI</h3>
+<p><b>题目：</b>区分 VNF、NFVI、EMS 三个概念。</p>
+<p><b>解析：</b>这是 NFV 体系里容易混淆的三层实体。</p>
+<p><b>答案：</b>VNF（Virtual Network Function）是被虚拟化的网络功能本身，如虚拟防火墙；NFVI（NFV Infrastructure）是运行 VNF 的硬件+虚拟化层（服务器、交换机、hypervisor）；EMS（Element Management System）是传统意义上管理某个网元（含 VNF）的网元管理系统，负责功能级配置。VNF 跑在 NFVI 上，EMS 管 VNF 的业务配置。</p>
+<p><b>拓展：</b>云原生趋势下，VNF 正演进为 CNF（Cloud-Native Network Function，容器化），但 NFVI 概念仍适用。</p>
+
+<h3>G-30　NFV 的性能挑战</h3>
+<p><b>题目：</b>相比专用硬件网元，基于通用服务器的 VNF 常面临哪些性能瓶颈？给出两个对策。</p>
+<p><b>解析：</b>通用 x86 处理小包线速转发不如 ASIC，需针对性优化。</p>
+<p><b>答案：</b>瓶颈：①小包吞吐——通用 CPU 处理pps有限；②抖动与尾延迟——共享资源争用。对策：用 DPDK 用户态轮询绕过内核协议栈、用 SR-IOV/巨页减少虚拟化开销、用智能网卡（SmartNIC）做部分卸载。这也解释了为什么 NFV 平台常与高性能虚拟交换机（OVS-DPDK）绑定。</p>
+<p><b>拓展：</b>评估 VNF 性能应看"小包线速 pps"而非仅带宽，二者差几个数量级。</p>
+
+<h3>G-31　服务功能链（SFC）</h3>
+<p><b>题目：</b>什么是服务功能链 SFC？NSH（Network Service Header）在其中起什么作用？</p>
+<p><b>解析：</b>SFC 让流量按指定顺序穿过多个 VNF（如防火墙→DPI→NAT），而非依赖路由自然路径。</p>
+<p><b>答案：</b>SFC 把多个服务功能按策略串联成一条逻辑链，保证报文依次经过各 VNF。NSH 是 IETF RFC 8300 定义的服务链封装头，携带"服务路径标识（SPI）"与"服务索引（SI）"，使每个 SFF（Service Function Forwarder）知道该把包送给链上的下一个 VNF、以及当前处于链的第几跳。</p>
+<p><b>拓展：</b>SDN 控制器常负责计算 SFC 路径并把分类/转发规则下发到 SFF，使服务链可编程、可随策略动态调整。</p>
+
+<h2>G.6　华为 iMaster NCE 与园区 SDN</h2>
+<p>面向工程落地，本组结合华为 iMaster NCE 与 Spine-Leaf fabric 说明企业/园区 SDN。</p>
+
+<h3>G-32　iMaster NCE 的三层定位</h3>
+<p><b>题目：</b>华为 iMaster NCE 被称为"管理、控制、分析"一体的平台，简述这三层各自做什么。</p>
+<p><b>解析：</b>NCE（Network Cloud Engine）把传统网管、控制器、分析器融合，形成"超图"式单平台。</p>
+<p><b>答案：</b>管理（Management）：设备纳管、配置、告警、版本与_license；控制（Control）：通过 NETCONF/gNMI、BGP-EVPN 等下发转发表、编排 fabric 与切片；分析（Analysis）：基于 Telemetry 流式采集做拓扑、质量与故障的实时洞察。三层合一降低了多平台割裂，使"意图—下发—验证"闭环在一套系统内完成。</p>
+<p><b>拓展：</b>针对不同场景有 NCE-Fabric（数据中心）、NCE-Campus（园区）、NCE-WAN（广域）等子产品，内核理念一致。</p>
+
+<h3>G-33　园区 fabric 的 Spine-Leaf</h3>
+<p><b>题目：</b>园区 SDN 通常采用 Spine-Leaf（叶脊）架构而非传统三层。说明 Leaf 与 Spine 各自角色，以及 SDN 的价值。</p>
+<p><b>解析：</b>Clos 结构的 Spine-Leaf 提供无阻塞、等代价的多路径，是 SDN fabric 的物理基础。</p>
+<p><b>答案：</b>Leaf（接入/边缘）连接终端、做 VXLAN 的 VTEP 与网关；Spine（核心）仅做高速三层转发，不感知租户。任意 Leaf 间经 Spine 有多条等价路径（ECMP）。SDN 的价值：控制器统一编排 underlay（BGP/ECMP）与 overlay（EVPN-VXLAN），策略随终端移动自动跟随，告别逐设备手工配置。</p>
+<p><b>拓展：</b>传统三层（核心—汇聚—接入）收敛比低、策略难随人走；Spine-Leaf 扁平化正是为 SDN 与云准备。</p>
+
+<h3>G-34　BGP-EVPN 在 fabric 中的角色</h3>
+<p><b>题目：</b>在由 iMaster NCE 控制的 VXLAN fabric 中，BGP-EVPN 承担什么角色？为什么不用传统 STP/VLAN？</p>
+<p><b>解析：</b>fabric 用控制面学习替代泛洪，BGP-EVPN 是标准化的控制协议。</p>
+<p><b>答案：</b>BGP-EVPN 在 Leaf 间分发 MAC/IP（Type 2）与 BUM 复制信息（Type 3），实现控制面学习的 overlay；控制器会把用户的意图（如"某 VLAN 互通"）翻译为 EVPN 配置并下发到各 Leaf。不用 STP 是因为 Spine-Leaf 用三层 ECMP 消除二层环、无需阻塞端口；不用传统 VLAN 是因为规模与跨三层限制。</p>
+<p><b>拓展：</b>控制器"南向"仍然依赖标准协议（NETCONF 配、BGP-EVPN 控、gNMI 采），SDN 不消灭协议，而是统一编排它们。</p>
+
+<h3>G-35　意图驱动网络（IBN）举例</h3>
+<p><b>题目：</b>用一个校园场景说明 iMaster NCE 的"意图驱动"：教师提交"实训室 A 与 B 互通但禁止访问办公网"，系统需要做什么？</p>
+<p><b>解析：</b>IBN 是声明式：用户表达"要什么"，系统负责翻译、下发、验证与持续保障。</p>
+<p><b>答案：</b>系统将该意图翻译为：在对应 Leaf 上配置 VXLAN 同一 VNI 使 A、B 二层互通，并下发 ACL（或基于组的策略）阻断到办公网段的路由/流；随后通过 Telemetry 持续校验实际转发是否符合意图，异常时告警或自动收敛。用户无需关心具体交换机、端口与命令。</p>
+<p><b>拓展：</b>IBN 的精髓在"验证与保障（assurance）"——不仅要下发，还要证明网络确实满足了意图。</p>
+
+<h3>G-36　南向接口选择</h3>
+<p><b>题目：</b>iMaster NCE 对设备主要使用哪些南向接口？分别用于什么？</p>
+<p><b>解析：</b>企业 SDN 控制器仍建立在标准南向协议之上，只是统一编排。</p>
+<p><b>答案：</b>主要用：①NETCONF——配置下发与设备状态查询（YANG 模型驱动）；②gNMI——流式 Telemetry 采集与部分配置；③BGP-EVPN——overlay 控制面（与设备建立 BGP 对等）；④SNMP/CLI——存量设备兼容纳管与告警。控制器据此实现"配—采—验"闭环。</p>
+<p><b>拓展：</b>对纯 OpenFlow 设备也可用 OpenFlow 通道，但企业网更多走 NETCONF/EVPN 这类标准化、对存量友好接口。</p>
+
+<h2>G.7　可观测性与 Telemetry</h2>
+<p>"看不见就管不了"。本组关注 gNMI、Telemetry、INT 等新型监控手段。</p>
+
+<h3>G-37　gNMI 的 dial-in 与 dial-out</h3>
+<p><b>题目：</b>gNMI 有 dial-in（拨入）与 dial-out（拨出）两种模式，二者连接由谁主动发起？各适合什么场景？</p>
+<p><b>解析：</b>gNMI（RFC 8541，基于 gRPC）是新一代设备管理/采集接口，连接方向可配置。</p>
+<p><b>答案：</b>dial-in：控制器/采集器作为服务端监听，设备作为客户端主动连接控制器（设备方发起）；dial-out：设备作为服务端，控制器拨入设备。dial-in 适合控制器统一纳管大量设备（设备找控制器，防火墙只需放行出向）；dial-out 适合设备固定、采集器临时接入。实际中园区多采用设备 dial-in 到 NCE。</p>
+<p><b>拓展：</b>相对传统 SNMP poll，gNMI 是"推模式"流式订阅，时延与精度都更高。</p>
+
+<h3>G-38　OpenConfig YANG 的作用</h3>
+<p><b>题目：</b>为什么 gNMI 通常配合 OpenConfig YANG 模型？它解决了 SNMP MIB 的什么不足？</p>
+<p><b>解析：</b>gNMI 是传输机制，YANG 是数据模型；OpenConfig 提供厂商中立的开放模型。</p>
+<p><b>答案：</b>OpenConfig YANG 给出厂商无关的标准化数据模型，使"配接口速率""读队列丢包"等操作的路径与语义在不同厂商设备上一致。它弥补了 SNMP MIB 的不足：MIB 偏向监控、模型老旧、厂商私有分支多、缺乏统一配置语义；而 OpenConfig 同时覆盖配置与状态，且支持流式订阅。</p>
+<p><b>拓展：</b>若只谈 gNMI 不谈 YANG，就如同有电话线没有共同语言；二者须配套。</p>
+
+<h3>G-39　INT（带内网络遥测）</h3>
+<p><b>题目：</b>简述 INT（In-band Network Telemetry）的工作原理，以及它对排障的价值。</p>
+<p><b>解析：</b>INT 由 P4/可编程数据面实现，让报文在途经每个交换机时"自报家门"。</p>
+<p><b>答案：</b>INT 在报文头中嵌入指令，每台支持 INT 的交换机在处理该包时，把本跳信息（入出端口、时延、队列深度、时间戳）写入包内。接收端（或遥测收集器）据此重建每个包的逐跳路径与延迟，实现"随流"的细粒度可视。价值：精确定位微突发、长尾时延与拥塞交换机，远超传统端口计数器。</p>
+<p><b>拓展：</b>INT 会增加包长与开销，通常采样或对特定流开启，且需数据面可编程（如 Tofino/P4）。</p>
+
+<h3>G-40　Telemetry 流式订阅</h3>
+<p><b>题目：</b>相比传统"轮询（polling）"，Telemetry 的"订阅—推送（push）"模式在监控 SDN 网络时有什么优势？</p>
+<p><b>解析：</b>轮询有采集周期上限与查询开销，难以捕捉瞬时事件。</p>
+<p><b>答案：</b>优势：①实时性——数据按变化或固定高频推送，亚秒级可见，轮询受周期限制易漏掉瞬态（如微突发）；②效率——只在订阅路径上推送变化数据，减少无效查询；③结构化——基于 YANG/gRPC，数据带类型与层次，便于自动化分析。这正是 SDN 控制器做"持续保障"的数据基础。</p>
+<p><b>拓展：</b>过度高频订阅会带来设备 CPU 与采集器压力，需按指标重要性分级采样频率。</p>
+
+<h2>G.8　可编程数据面与前沿</h2>
+<p>本组聚焦 SRv6、P4 与智能化运维，帮助读者建立面向未来的视野。</p>
+
+<h3>G-41　SRv6 的基本思想</h3>
+<p><b>题目：</b>简述 SRv6（Segment Routing over IPv6）如何在不引入新协议的情况下实现"源路由式的路径编程"。</p>
+<p><b>解析：</b>SRv6 把"路径指令"编码进 IPv6 报头的可路由段标识（SID），利用现有 IPv6 转发。</p>
+<p><b>答案：</b>SRv6 用 128 位 IPv6 地址作为 SID，多个 SID 组成 Segment List 放在 IPv6 扩展头（SRH）中。源节点把期望途经的节点/功能编码进列表，中间节点按"顶层 SID"做普通 IPv6 路由转发，到达后弹出该 SID 继续下一跳。这样无需 MPLS 标签协议，仅用 IPv6 即可实现显式路径、业务链与 VPN，天然兼容现有 IP 网络。</p>
+<p><b>拓展：</b>SID 不仅代表"去哪"，还可代表"做什么"（如 End.DT 表示解封装并查 VPN 表），使网络功能可编排。</p>
+
+<h3>G-42　P4 与 P4Runtime</h3>
+<p><b>题目：</b>P4 被称为"数据面编程语言"，它与传统固定功能交换机有何本质不同？P4Runtime 解决什么？</p>
+<p><b>解析：</b>P4 让用户自定义数据面处理流水线，而传统 ASIC 流水线固定。</p>
+<p><b>答案：</b>传统交换机转发行为由硬件固定（匹配哪些字段、做什么动作写死）；P4 允许开发者用程序声明"解析哪些协议头、匹配哪些字段、执行哪些动作"，编译后运行于可编程芯片（如 Tofino）或 bmv2 软件交换机，实现定制化协议与 INT 等能力。P4Runtime 是控制面与 P4 数据面之间的标准接口，让控制器像操作 OpenFlow 一样给 P4 程序下发表项。</p>
+<p><b>拓展：</b>P4 代表"网络也能被编程"的极致，是 SDN 理念在数据面层的延伸。</p>
+
+<h3>G-43　ECMP 与负载分担</h3>
+<p><b>题目：</b>SDN fabric 普遍用 ECMP 做多路径负载分担。为什么有时会出现"流量全压在一条链路"的不均现象？如何改善？</p>
+<p><b>解析：</b>ECMP 按报文头的哈希结果选路，哈希熵不足会导致极化。</p>
+<p><b>答案：</b>不均常因哈希字段熵不足：若只看目的 IP，单条大象流（elephant flow）的所有包哈希相同，全部走同一条路；多条小流若哈希碰撞也会聚集。改善：①增加哈希字段（含 L4 端口、VXLAN UDP 源端口）提升熵；②用一致性哈希减少拓扑变化时的重映射抖动；③对大象流做分流（如细粒度 ECMP、或 SDN 控制器显式调度）。</p>
+<p><b>拓展：</b>VXLAN 常在 UDP 源端口注入流熵（基于内层 5 元组哈希），正是为了让 Underlay ECMP 打散租户流量。</p>
+
+<h3>G-44　IBN 与 AIOps 的融合</h3>
+<p><b>题目：</b>展望题：当 SDN 控制器叠加 AIOps（智能运维）后，网络运维会从"被动排障"走向什么？举一个具体能力。</p>
+<p><b>解析：</b>SDN 提供了集中控制与全量遥测，为 AI 介入创造了数据与控制基础。</p>
+<p><b>答案：</b>会从"故障发生后被动排查"走向"预测—预防—自适应"。具体能力示例：基于历史 Telemetry 训练的模型提前预测某链路将在 30 分钟后拥塞，控制器据此提前重路由或调整 ECMP 权重，避免用户感知到卡顿；或自动根因分析（RCA）在告警爆发时定位到根因设备而非被海量告警淹没。这正是"意图驱动 + 闭环保障"的智能化终态。</p>
+<p><b>拓展：</b>落地前提是高质量、低时延的遥测数据（见 G.7）与可靠的控制器下发通道，二者正是前七组所铺垫的基础。</p>
+
+<div class="note" style="margin-top:6mm">
+  <b>本附录使用建议</b>
+  44 题按由浅入深分布：G.1～G.3 偏协议与工具实操，适合实验课前热身；G.4～G.6 偏工程架构，适合课程设计讨论；G.7～G.8 偏前沿，适合毕业设计选题与竞赛拓展。建议每题先口述答案再对照解析，并把"拓展"中的易错点记入系统错题本，回到对应章节题库做针对性练习。
+</div>
+</section>

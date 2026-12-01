@@ -1,0 +1,180 @@
+<section>
+<h1>第11章　常见问题与故障排除</h1>
+
+<p class="lead">本章汇总实际使用中最常出现的故障，按"启动 / 显示 / 数据 / 逻辑 / 性能 / 兼容 / 部署"七类编排，每条采用"现象—原因—处理"三段式，可直接当查询手册。书脊侧的建议：先定位类别，再对号入座。</p>
+
+<h2>11.1　启动类问题</h2>
+
+<h3>现象 1-1　双击 index.html 后页面白屏</h3>
+<p><strong>原因</strong>：浏览器未关联、文件被安全软件拦截，或解压不完整导致 <code>index.html</code> 缺失。<br/>
+<strong>处理</strong>：① 确认文件存在且双击的是 <code>index.html</code> 而非压缩包；② 换用「启动系统」脚本或 <code>python3 server/serve.py</code>；③ 关闭可能拦截的安全软件后重试。</p>
+
+<h3>现象 1-2　提示"未找到 index.html"</h3>
+<p><strong>原因</strong>：在错误目录运行了 <code>serve.py</code>。<br/>
+<strong>处理</strong>：确认 <code>serve.py</code> 位于系统的 <code>server/</code> 目录下，或在该目录执行；或用绝对路径运行。</p>
+
+<h3>现象 1-3　启动脚本报错"端口被占用"</h3>
+<p><strong>原因</strong>：8080 已被其他程序（如另一个系统实例）占用。<br/>
+<strong>处理</strong>：脚本会自动寻找 8081、8082… 可用端口，请查看终端提示的实际地址；或手动 <code>--port 9000</code> 指定空闲端口。</p>
+
+<h2>11.2　显示类问题</h2>
+
+<h3>现象 2-1　界面错乱、侧边栏/卡片重叠</h3>
+<p><strong>原因</strong>：浏览器被强制使用兼容模式（IE 内核）。<br/>
+<strong>处理</strong>：① 切换为"极速模式"；② 换 Chrome/Edge 最新版；③ 确认非 IE 浏览器。</p>
+
+<h3>现象 2-2　部分图标/字体显示为方块</h3>
+<p><strong>原因</strong>：以 <code>file://</code> 打开时字体加载受限。<br/>
+<strong>处理</strong>：用「启动系统」脚本或静态服务器打开，避免 <code>file://</code> 方式。</p>
+
+<h3>现象 2-3　深色主题下文字看不清</h3>
+<p><strong>原因</strong>：个别显示器对比度问题或主题切换未生效。<br/>
+<strong>处理</strong>：点顶部「主题」按钮切回浅色；若设置不生效，到「设置→外观」手动选择并确认。</p>
+
+<h2>11.3　数据类问题</h2>
+
+<h3>现象 3-1　进度突然清零</h3>
+<p><strong>原因</strong>：清除过浏览器缓存/站点数据、使用无痕模式后关闭、或更换了浏览器/设备。<br/>
+<strong>处理</strong>：① 用「设置→导入数据」恢复此前导出的 JSON；② 若无备份则无法找回（数据仅在本机）；③ 今后用 8.7 节的定期备份策略。</p>
+
+<h3>现象 3-2　换电脑后记录没有了</h3>
+<p><strong>原因</strong>：数据绑定"本机浏览器"，不随账号同步。<br/>
+<strong>处理</strong>：旧电脑「导出数据」→ 新电脑「导入数据」完成迁移。</p>
+
+<h3>现象 3-3　导入后数据没变化</h3>
+<p><strong>原因</strong>：导入了错误/非本系统文件，或导入被格式校验拒绝。<br/>
+<strong>处理</strong>：确认文件是系统导出的 JSON；若提示"数据格式不正确"，说明文件损坏或来源不符，请用正确文件重试。</p>
+
+<h2>11.4　逻辑类问题</h2>
+
+<h3>现象 4-1　明明答对过，错题本里还有这道题</h3>
+<p><strong>原因</strong>：错题移出规则是"累计答对 ≥ 2 次"（第 1.5.3 节），第一次答对只是暂缓。<br/>
+<strong>处理</strong>：把该错题再做一遍并答对，即可自动移出；或在「错题本」点「移除」强制删除。</p>
+
+<h3>现象 4-2　正确答案没有高亮</h3>
+<p><strong>原因</strong>：关闭了"即时判题"或"解析显示=从不"，系统按设计不立即揭示答案。<br/>
+<strong>处理</strong>：到「设置」开启即时判题/解析；或点「交卷」后在结果页查看正确答案与解析。</p>
+
+<h3>现象 4-3　"掌握数"不增加</h3>
+<p><strong>原因</strong>：掌握需"累计答对 2 次且当前不在错题本"，只做一遍不会计入。<br/>
+<strong>处理</strong>：对目标题做第二遍作答并答对；若中间有错，先清空错题本对应记录。</p>
+
+<h3>现象 4-4　题库筛选"已掌握/错题"显示为空</h3>
+<p><strong>原因</strong>：尚未作答，无状态记录。<br/>
+<strong>处理</strong>：先做几题（或用「载入演示数据」）再看筛选结果。</p>
+
+<h2>11.5　性能类问题</h2>
+
+<h3>现象 5-1　图表加载慢或不显示</h3>
+<p><strong>原因</strong>：低配设备渲染 SVG 略慢，或浏览器扩展拦截脚本。<br/>
+<strong>处理</strong>：① 关闭广告拦截类扩展再试；② 升级浏览器；③ 若仍不显示，到「关于系统」确认题库已加载（344 题）。</p>
+
+<h3>现象 5-2　切换页面卡顿</h3>
+<p><strong>原因</strong>：题库较大（344 题全量渲染）在极旧设备上有压力。<br/>
+<strong>处理</strong>：在「题库浏览」使用搜索/筛选缩小范围；升级设备或浏览器。</p>
+
+<h2>11.6　浏览器兼容性</h2>
+<table>
+  <thead><tr><th style="width:34mm">浏览器</th><th>支持</th><th>备注</th></tr></thead>
+  <tbody>
+    <tr><td>Chrome / Edge 90+</td><td>完全支持</td><td>推荐</td></tr>
+    <tr><td>Firefox 88+</td><td>支持</td><td>—</td></tr>
+    <tr><td>Safari 14+</td><td>支持</td><td>—</td></tr>
+    <tr><td>IE 任何版本</td><td>不支持</td><td>请换浏览器</td></tr>
+    <tr><td>国产双核浏览器</td><td>需极速模式</td><td>切到 Chromium 内核</td></tr>
+  </tbody>
+</table>
+
+<h2>11.7　部署类问题</h2>
+
+<h3>现象 7-1　局域网其他机器访问不了</h3>
+<p><strong>原因</strong>：未用 <code>--host 0.0.0.0</code> 启动，或系统防火墙拦截端口。<br/>
+<strong>处理</strong>：① 用 <code>python3 server/serve.py --host 0.0.0.0</code>；② 在防火墙放行对应端口；③ 确认访问地址为教师机局域网 IP。</p>
+
+<h3>现象 7-2　修改题库后页面没更新</h3>
+<p><strong>原因</strong>：浏览器缓存了旧文件（非服务器模式时常见）。<br/>
+<strong>处理</strong>：① 用 <code>serve.py</code> 部署（已禁用缓存）；② 或强制刷新 <span class="kbd">Ctrl</span>+<span class="kbd">F5</span>；③ 确认改的是正确的 <code>data/bank_cXX.js</code> 且编号未冲突。</p>
+
+<h3>现象 7-3　对外发布后暴露 docs 目录</h3>
+<p><strong>原因</strong>：未对 <code>docs/</code> 做访问控制。<br/>
+<strong>处理</strong>：生产环境用 Nginx 限制 <code>docs/</code> 访问（第 2.6 节），或直接删除该目录。</p>
+
+<h2>11.8　问题报告模板</h2>
+<p>若上述均不能解决，请按以下模板向课程组提交，便于定位：</p>
+<pre><code>【系统问题报告】
+- 系统版本 / 题库版本：v2.0 / 3.1.0
+- 浏览器与版本：Chrome 126
+- 操作系统：Windows 11
+- 启动方式：python3 server/serve.py --host 0.0.0.0
+- 现象描述：……
+- 复现步骤：①②③
+- 期望结果：……
+- 截图/数据：附导出 JSON 或相关页面截图</code></pre>
+<div class="tip">
+  <b>技巧</b>
+  提交前请先在本章对号入座一遍，并在「设置」做一次「导出数据」作为附件——绝大多数"数据类"问题凭导出文件即可当场定位。
+</div>
+<h2>11.9　术语表（Glossary）</h2>
+<p>正文与系统中出现的英文/缩写，集中释义如下，便于速查。</p>
+<table>
+  <thead><tr><th style="width:34mm">术语</th><th>全称 / 释义</th></tr></thead>
+  <tbody>
+    <tr><td>SDN</td><td>Software Defined Networking，软件定义网络</td></tr>
+    <tr><td>控制平面</td><td>决定"报文如何转发"的逻辑层，SDN 中集中到控制器</td></tr>
+    <tr><td>数据平面</td><td>实际执行转发的设备层（交换机/转发器）</td></tr>
+    <tr><td>南向接口 SBI</td><td>控制器与转发设备间的接口，如 OpenFlow、NETCONF</td></tr>
+    <tr><td>北向接口 NBI</td><td>控制器向应用暴露的接口，多为 REST/Intent</td></tr>
+    <tr><td>东西向接口</td><td>多控制器之间的协同接口</td></tr>
+    <tr><td>OpenFlow</td><td>ONF 制定的南向开放协议，用流表控制转发</td></tr>
+    <tr><td>流表项 Flow Entry</td><td>交换机中"匹配域 + 指令/动作"的规则</td></tr>
+    <tr><td>Table-Miss</td><td>报文不匹配任何流表项时触发的缺省处理（通常上送控制器）</td></tr>
+    <tr><td>管道 Pipeline</td><td>多级流表串联处理的机制</td></tr>
+    <tr><td>OVSDB</td><td>OVS 的数据库管理协议，用于配置网桥/端口</td></tr>
+    <tr><td>fail-mode</td><td>OVS 与控制器断连时的行为：standalone / secure</td></tr>
+    <tr><td>Overlay</td><td>在底层网络之上构建的逻辑网络（如 VXLAN）</td></tr>
+    <tr><td>VXLAN</td><td>基于 UDP 4789 的二层扩展隧道，24 位 VNI</td></tr>
+    <tr><td>EVPN</td><td>基于 BGP 的控制平面，常用来分发 VXLAN 可达性</td></tr>
+    <tr><td>NFV</td><td>Network Function Virtualization，网络功能虚拟化</td></tr>
+    <tr><td>Mininet</td><td>用进程模拟主机的轻量网络仿真器</td></tr>
+    <tr><td>ONOS / ODL / Ryu</td><td>主流开源 SDN 控制器（ONOS 分布式、ODL 模块化、Ryu Python）</td></tr>
+    <tr><td>iMaster NCE</td><td>华为面向自动驾驶网络的 SDN 控制器/管理平台</td></tr>
+    <tr><td>Telemetry</td><td>设备主动、高频推送的实时遥测（如 gNMI）</td></tr>
+    <tr><td>INT</td><td>In-band Network Telemetry，带内网络测量</td></tr>
+    <tr><td>ECMP</td><td>等价多路径，用于流量负载分担</td></tr>
+    <tr><td>P4</td><td>数据平面可编程语言，可自定义协议解析与处理</td></tr>
+    <tr><td>SRv6</td><td>Segment Routing over IPv6，源路由的广域编排</td></tr>
+    <tr><td>IBN</td><td>Intent-Based Networking，意图驱动网络</td></tr>
+    <tr><td>AIOps</td><td>人工智能运维，用于异常检测与自愈</td></tr>
+    <tr><td>掌握</td><td>系统定义：同一题累计答对 ≥2 次且不在错题本</td></tr>
+    <tr><td>localStorage</td><td>浏览器本地键值存储，本系统学习记录的载体</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <b>说明</b>
+  术语以"本书用法"为准；引用标准原文（如 RFC）时保留其原始表述。如需更完整，可结合附录 D 的命令与附录 B 的知识点索引对照学习。
+</div>
+<h2>11.10　排障思路总结</h2>
+<p>遇到任何问题，遵循"先定位类别（启动/显示/数据/逻辑/性能/兼容/部署），再对号入座"的顺序，可避免盲目重启。多数"数据类"问题凭「导出数据」即可当场定位。牢记：本系统数据仅在本机，换环境需迁移。</p>
+<h2>11.11　故障决策树</h2>
+<p>遇到问题按下列顺序快速定位，避免盲目重装：</p>
+<ol class="steps">
+  <li>白屏/打不开 → 文件缺失或 IE → 换启动方式/浏览器（11.1）。</li>
+  <li>界面错乱 → 兼容模式 → 切极速/换浏览器（11.2）。</li>
+  <li>记录丢失 → 清缓存/换设备/无痕 → 导入备份（11.3）。</li>
+  <li>对错异常 → 即时判题/掌握规则 → 看 11.4 与第 1.5.3 节。</li>
+  <li>图表慢/不显 → 扩展拦截 → 关拦截/升级（11.5）。</li>
+  <li>别人访问不了 → 未 --host/防火墙 → 11.7。</li>
+</ol>
+<div class="danger"><b>警告</b>任何"数据类"问题，先「导出数据」作为凭证再处理；若无法当场解决，按 11.8 模板提交含导出 JSON 的报告。</div>
+<h2>11.12　本章要点速查卡</h2>
+<ul class="tight">
+  <li>七类问题：启动/显示/数据/逻辑/性能/兼容/部署。</li>
+  <li>排障顺序：先定位类别，再对号入座，避免盲目重启。</li>
+  <li>数据类问题：凭「导出数据」JSON 即可当场定位。</li>
+  <li>浏览器：支持 Chrome/Edge/Firefox/Safari，不支持 IE。</li>
+  <li>提交报告：按 11.8 模板附版本、现象、步骤、导出文件。</li>
+</ul>
+<h2>11.13　远程协助时如何共享信息</h2>
+<p>向教师/管理员求助时，请提供：① 系统版本（关于系统截图）；② 浏览器与版本；③ 现象描述与复现步骤；④「导出数据」JSON。前三项文字即可，JSON 仅必要时附，避免泄露作答内容。</p>
+<div class="tip"><b>技巧</b>很多"数据丢失"类求助，凭一份导出 JSON 即可当场判定是清缓存还是换浏览器导致，省去来回追问。</div>
+</section>

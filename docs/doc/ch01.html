@@ -1,0 +1,248 @@
+<section>
+<h1>第1章　系统概述与教学设计</h1>
+
+<p class="lead">本章回答三个问题：这个系统"是什么、为什么、怎么用"。先讲建设背景与功能全景，再讲技术架构与题库结构，最后落到"教学设计"——它如何把一门抽象的 SDN 课程变成可操作、可反馈、可量化的学习闭环。读完本章，你会对后续各章的局部操作建立整体坐标系。</p>
+
+<h2>1.1　系统定位与建设背景</h2>
+<p>《软件定义网络（SDN）学习系统》是江西软件职业技术大学网络工程学院为《软件定义网络技术》课程自建的教学辅助工具。它的直接前身是"华为 ICT 大赛·网络赛道刷题系统"——我们保留了其成熟的刷题交互与数据统计能力，把题库内容整体替换为 SDN 课程知识，并据此重构了界面与教学功能。</p>
+
+<div class="note">
+  <b>说明</b>
+  之所以从"刷题系统"改造而来而非从零自研，是因为竞赛刷题系统已经验证了"顺序练习—即时判题—错题归集—数据分析"这一闭环对知识巩固的有效性。改造的重点不在交互，而在<strong>内容供给侧</strong>：把零散的网络考点替换为结构化、带解析、可追溯到章节的 SDN 题目体系。
+</div>
+
+<p>系统的三个核心定位如下：</p>
+<table>
+  <thead><tr><th style="width:34mm">定位</th><th>说明</th><th style="width:48mm">对应读者动作</th></tr></thead>
+  <tbody>
+    <tr><td>课前/课后自学平台</td><td>学生随时随地按章节或随机刷题，所有记录保存在本机</td><td>「概览」→「开始练习」</td></tr>
+    <tr><td>教师教学诊断工具</td><td>通过数据分析查看班级/个人的薄弱知识点，支撑分层教学</td><td>「数据分析」→ 导出数据</td></tr>
+    <tr><td>课程题库与命题基线</td><td>344 题结构化题库可直接作为章节测验、期中期末命题来源</td><td>「关于系统」→ 题库统计</td></tr>
+  </tbody>
+</table>
+
+<h2>1.2　SDN 教学的三道"卡点"</h2>
+<p>课程组在三轮教学中观察到，学生掌握 SDN 的障碍往往不在概念本身，而在以下三个结构性问题。系统的每一项功能设计，几乎都能对应到对某一卡点的缓解。</p>
+
+<h3>1.2.1　概念抽象、缺少抓手</h3>
+<p>控制面、数据面、南向接口、流表、流水线、组表、计量表——这些术语彼此勾连，单看定义都懂，组合起来就糊涂。系统用"知识点标签"把每个术语锚定到具体题目，并在「题库浏览」中按标签聚合，让抽象概念回归到"能考、能练"的实物。</p>
+
+<h3>1.2.2　反馈滞后、遗忘在前</h3>
+<p>传统教学里，讲过 OpenFlow 流表结构后，学生往往要等到实验课才能验证，遗忘曲线早已把细节抹平。系统的<strong>即时判题</strong>让"听讲—练习—纠错"压缩到同一次学习会话内，答完即知对错与原因。</p>
+
+<h3>1.2.3　学情不可见、教学靠感觉</h3>
+<p>教师难以判断全班究竟是"没听懂控制器"还是"没记住动作集顺序"。系统的「数据分析」把作答记录转成掌握度、薄弱章节、7 天趋势等可视指标，使形成性评价有据可依。</p>
+
+<div class="tip">
+  <b>技巧</b>
+  把三道卡点记成一句话：<em>概念靠"标签化"落地，反馈靠"即时判题"提速，学情靠"数据分析"显形</em>。后续章节的每一项操作，都能挂回这三点。
+</div>
+
+<h2>1.3　功能全景：九大视图</h2>
+<p>系统界面分为九大视图，由左侧导航栏进入。下表按"主导航 / 学习中心 / 系统"三组列出，并标注每视图在本书的讲解章节。</p>
+<table>
+  <thead><tr><th style="width:30mm">分组</th><th style="width:34mm">视图</th><th>用途</th><th style="width:24mm">详见</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="2">主导航</td><td>概览</td><td>登录后首页，汇总学习数据与快捷入口</td><td>第 3 章</td></tr>
+    <tr><td>开始练习</td><td>选择练习模式、章节、题量并进入答题</td><td>第 4 章</td></tr>
+    <tr><td rowspan="4">学习中心</td><td>题库浏览</td><td>按关键词/章节/题型/难度/状态检索全部题目</td><td>第 5 章</td></tr>
+    <tr><td>错题本</td><td>答错题目集合，支持重做与移除</td><td>第 6 章</td></tr>
+    <tr><td>收藏夹</td><td>手动收藏的题目，用于成组复习</td><td>第 6 章</td></tr>
+    <tr><td>数据分析</td><td>六项指标 + 四类图表的学习诊断</td><td>第 7 章</td></tr>
+    <tr><td rowspan="2">系统</td><td>设置</td><td>主题/字号/作答偏好/导入导出/重置</td><td>第 8 章</td></tr>
+    <tr><td>关于系统</td><td>版本、题库统计与系统说明</td><td>第 1、8 章</td></tr>
+  </tbody>
+</table>
+
+<h2>1.4　技术架构与"零依赖"设计</h2>
+<p>系统采用纯静态前端架构，这是它能在机房、教室、宿舍乃至学生个人笔记本上"双击即用"的根本原因。其分层如下：</p>
+<table>
+  <thead><tr><th style="width:42mm">层</th><th>实现</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>表现层</td><td>HTML + CSS（CSS 变量主题）</td><td>响应式布局，支持浅色/深色主题与三档字号</td></tr>
+    <tr><td>逻辑层</td><td>原生 JavaScript（ES5 语法）</td><td>哈希路由（SPA）、本地状态管理、键盘快捷键</td></tr>
+    <tr><td>数据层</td><td>题库 JS 文件 + 浏览器 localStorage</td><td>题库随页面加载；学习记录仅存本机，不上传</td></tr>
+    <tr><td>图表层</td><td>自研轻量 SVG 图表（无第三方库）</td><td>环形、饼图、趋势线、条形图均由原生 SVG 绘制</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+  <b>注意</b>
+  "零依赖"意味着<em>不需要安装 Node.js、不需要数据库、不需要后端服务</em>。若你试图寻找 <code>package.json</code> 或 <code>requirements.txt</code> 来"启动服务"，那是误解——直接双击 <code>index.html</code> 即可（部分浏览器对 <code>file://</code> 限制了字体加载，此时用「启动系统」脚本或静态服务器即可，见第 2 章）。
+</div>
+
+<h3>1.4.1　为什么数据存在本机</h3>
+<p><code>Store</code> 模块把全部学习记录写入浏览器 <code>localStorage</code> 的键 <code>sdn_learning_state_v1</code>。这样做有三个好处：① 保护隐私——无任何个人信息离开本机；② 离线可用——断网也能刷题与查看历史；③ 零运维——不需要账号系统、不需要服务器存储空间。代价是<strong>换浏览器或清缓存会丢失记录</strong>，因此系统提供了「导入/导出」功能（第 8 章）用于备份与迁移。</p>
+
+<h2>1.5　题库结构与学习闭环</h2>
+<p>题库是系统的"内容心脏"。它按 10 个章节组织，共 344 道题，覆盖 219 个知识点标签，全部带解析。</p>
+
+<h3>1.5.1　章节与题量</h3>
+<table>
+  <thead><tr><th style="width:14mm">章</th><th>章节名称</th><th style="width:18mm">建议学时</th><th style="width:16mm">题量</th><th>知识点范围（节选）</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>SDN 概述与发展演进</td><td>4</td><td>34</td><td>SDN 定义、价值、分类、与 NFV 关系、RFC 7426</td></tr>
+    <tr><td>2</td><td>SDN 体系架构与接口</td><td>6</td><td>34</td><td>三层模型、南向/北向/东西向接口、功能划分</td></tr>
+    <tr><td>3</td><td>OpenFlow 协议与流表</td><td>8</td><td>42</td><td>流表结构、匹配域、动作集、Table-Miss、Meter</td></tr>
+    <tr><td>4</td><td>SDN 控制器与北向接口</td><td>6</td><td>34</td><td>ONOS、OpenDaylight、Ryu、REST、Intent</td></tr>
+    <tr><td>5</td><td>数据平面与 Open vSwitch</td><td>8</td><td>38</td><td>OVS 架构、流表命令、fail-mode、DPDK、QoS</td></tr>
+    <tr><td>6</td><td>网络虚拟化与云数据中心</td><td>6</td><td>32</td><td>Overlay、VXLAN、EVPN、NFV、OpenStack、SD-WAN</td></tr>
+    <tr><td>7</td><td>SDN 应用与流量工程</td><td>6</td><td>34</td><td>ECMP、大象流、QoS、带内测量 INT、可观测性</td></tr>
+    <tr><td>8</td><td>华为 SDN 解决方案与部署</td><td>6</td><td>32</td><td>iMaster NCE、CloudFabric、CloudCampus、Telemetry</td></tr>
+    <tr><td>9</td><td>SDN 安全与新技术演进</td><td>4</td><td>30</td><td>协议安全、合规、P4、SRv6、IBN、AIOps</td></tr>
+    <tr><td>10</td><td>综合实训与故障排查</td><td>10</td><td>34</td><td>Mininet、Ryu/ONOS 实验、排障流程</td></tr>
+  </tbody>
+</table>
+
+<h3>1.5.2　三种题型与三级难度</h3>
+<table>
+  <thead><tr><th style="width:30mm">维度</th><th>取值</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3">题型</td><td>单选题（236 题）</td><td>仅一个正确选项</td></tr>
+    <tr><td>多选题（66 题）</td><td>两个及以上正确选项，少选/多选均判错</td></tr>
+    <tr><td>判断题（42 题）</td><td>正确或错误</td></tr>
+    <tr><td rowspan="3">难度</td><td>基础（16 题）</td><td>概念识记，正确率基线高</td></tr>
+    <tr><td>进阶（144 题）</td><td>需要理解与应用</td></tr>
+    <tr><td>挑战（184 题）</td><td>综合与排障，易错，标注 ★</td></tr>
+  </tbody>
+</table>
+
+<h3>1.5.3　闭环：练习 → 判题 → 错题 → 重做 → 掌握</h3>
+<p>系统的学习闭环由 <code>Store.answer()</code> 的计数规则驱动，理解它有助于正确理解"掌握""错题""收藏"三个状态的来龙去脉：</p>
+<ol class="steps">
+  <li>作答一道题，系统记录该题的<strong>作答次数 n</strong> 与<strong>答对次数 ok</strong>。</li>
+  <li>若答错，该题进入「错题本」；若答对，错题本中对应的记录被移除。</li>
+  <li>当<strong>同一题累计答对 ≥ 2 次且当前不在错题本</strong>时，判定为"已掌握"，在「数据分析」中计入掌握数。</li>
+  <li>用户可手动「收藏」任意题目，或对其「解析存疑」标记，二者与对错状态相互独立。</li>
+</ol>
+<div class="note">
+  <b>说明</b>
+  "连续答对两次"是系统在代码中实际采用的规则（见 <code>store.js</code> 的 <code>isMastered</code> 判断），而不是"连续答对两次"。即只要历史累计答对达到 2 次即视为掌握，中间穿插的某次错误只要已被后续答对覆盖即可。
+</div>
+
+<h2>1.6　教学设计理念：岗课赛证融通</h2>
+<p>系统的内容组织参考了本校"岗课赛证"融通改革方案，并与华为 ICT 大赛网络赛道的训练经验衔接。具体体现在：</p>
+<ul>
+  <li><strong>岗</strong>：题目贴近网络工程师岗位的真实判断场景，如 OpenFlow 流表匹配、OVS 命令排障、VXLAN 网关定位。</li>
+  <li><strong>课</strong>：10 章结构与《软件定义网络技术》课程大纲一致，可作为课前预习与课后自测。</li>
+  <li><strong>赛</strong>：保留竞赛刷题的限时、随机、错题重做机制，直接服务华为 ICT 大赛网络赛道备赛。</li>
+  <li><strong>证</strong>：知识点标签体系与主流 SDN 认证（如 HCIA-Datacom 中的 SDN 模块）对齐，便于以证促学。</li>
+</ul>
+
+<h3>1.6.1　推荐的三轮复习法</h3>
+<p>基于闭环设计，课程组推荐如下复习节奏，后续章节会提供配套操作：</p>
+<table>
+  <thead><tr><th style="width:22mm">轮次</th><th style="width:46mm">时间窗</th><th>操作</th><th style="width:34mm">系统支撑</th></tr></thead>
+  <tbody>
+    <tr><td>第一轮</td><td>章节学习当周</td><td>顺序练习本章全部题目，即时看解析</td><td>「开始练习」→ 章节练习</td></tr>
+    <tr><td>第二轮</td><td>学完 1～2 周后</td><td>错题重做 + 随机抽题，强化记忆</td><td>「错题本」「收藏练习」</td></tr>
+    <tr><td>第三轮</td><td>考前 2 周</td><td>综合自测 + 薄弱点专项突破</td><td>附录 C 模拟卷 + 「数据分析」</td></tr>
+  </tbody>
+</table>
+
+<h2>1.7　适用对象与学时建议</h2>
+<table>
+  <thead><tr><th style="width:40mm">对象</th><th>建议用法</th><th style="width:34mm">重点章节</th></tr></thead>
+  <tbody>
+    <tr><td>修读本课程的学生</td><td>按三轮复习法使用，重点用错题与数据分析</td><td>3、4、6、7</td></tr>
+    <tr><td>任课 / 实验教师</td><td>用题库命题、用数据做形成性评价</td><td>2、9、10</td></tr>
+    <tr><td>系统管理员 / 机房</td><td>负责部署、数据迁移与故障处置</td><td>2、8、11</td></tr>
+    <tr><td>华为 ICT 大赛备赛学生</td><td>限时随机练习 + 模拟卷自测</td><td>4、7、附录 C</td></tr>
+  </tbody>
+</table>
+
+<h2>1.8　本书结构导航</h2>
+<p>本指导书正文 11 章 + 5 个附录，约 300 页，可按读者角色取用（详见前言的"阅读建议"）。下面对后续章节做一句话索引：</p>
+<ul class="tight">
+  <li><strong>第 2 章 运行环境与部署</strong>：如何把系统跑起来，三种启动方式。</li>
+  <li><strong>第 3 章 界面导航与快速上手</strong>：认识界面，5 分钟完成首次练习。</li>
+  <li><strong>第 4～8 章</strong>：练习、题库、错题/收藏、数据分析、设置五大功能模块的操作细节。</li>
+  <li><strong>第 9 章 题库维护与二次开发</strong>：教师与开发者如何改题库、接后端、嵌平台。</li>
+  <li><strong>第 10 章 教学应用与课堂组织</strong>：三种教学模式、课堂脚本、形成性评价。</li>
+  <li><strong>第 11 章 常见问题与故障排除</strong>：可直接当查询手册用的"现象—原因—处理"清单。</li>
+  <li><strong>附录 A/B/C</strong>：344 题全览、219 知识点索引、自测与模拟卷。</li>
+  <li><strong>附录 D/E</strong>：命令接口速查、教学表单与实验报告模板。</li>
+</ul>
+
+<div class="tip">
+  <b>技巧</b>
+  第一次使用系统，强烈建议先跳过本指导书，直接双击 <code>index.html</code> 跑一遍第 3 章的"5 分钟上手流程"，建立直觉后再回来查细节，效率最高。
+</div>
+<h2>1.9　本系统与其他刷题工具的对比</h2>
+<p>为帮助读者建立定位，下表把本系统与常见学习工具做横向比较。强调：本系统的差异点不在"题多"，而在"与课程绑定 + 数据可诊断 + 零依赖可离线"。</p>
+<table>
+  <thead><tr><th style="width:30mm">维度</th><th>通用刷题 App</th><th>竞赛刷题系统（前身）</th><th>本 SDN 学习系统</th></tr></thead>
+  <tbody>
+    <tr><td>内容来源</td><td>通用/考证</td><td>华为 ICT 网络赛道</td><td>本校 SDN 课程（10 章 344 题）</td></tr>
+    <tr><td>是否带解析</td><td>部分</td><td>是</td><td>是，且解析锚定知识点</td></tr>
+    <tr><td>数据可见性</td><td>仅厂商后台</td><td>仅竞赛后台</td><td>本地即时可视化（环形/趋势）</td></tr>
+    <tr><td>部署成本</td><td>需账号/联网</td><td>需服务器</td><td>双击即用、零依赖</td></tr>
+    <tr><td>隐私</td><td>上传云端</td><td>上传云端</td><td>仅存本机，不上传</td></tr>
+    <tr><td>可改造性</td><td>不可</td><td>不可</td><td>题库/样式/后端均可改（第 9 章）</td></tr>
+  </tbody>
+</table>
+
+<h2>1.10　学习路径地图：从零到掌握</h2>
+<p>把课程 10 章映射为一条"先概念、再协议、后实践"的能力进阶路径，配合系统的练习模式使用。</p>
+<table>
+  <thead><tr><th style="width:14mm">阶段</th><th style="width:40mm">对应章</th><th>能力建设目标</th><th style="width:34mm">推荐系统动作</th></tr></thead>
+  <tbody>
+    <tr><td>认知</td><td>1 概述、2 架构</td><td>建立 SDN 世界观与控制/转发分离直觉</td><td>顺序练习 + 即时判题</td></tr>
+    <tr><td>协议</td><td>3 OpenFlow、4 控制器</td><td>读懂流表与北向接口</td><td>章节练习 + 收藏母题</td></tr>
+    <tr><td>实践</td><td>5 数据平面、6 虚拟化</td><td>会配 OVS、懂 Overlay</td><td>命令对照 + 错题重做</td></tr>
+    <tr><td>工程</td><td>7 流量工程、8 华为方案</td><td>理解流量调度与产业落地</td><td>随机练习 + 模拟卷</td></tr>
+    <tr><td>综合</td><td>9 安全演进、10 实训</td><td>能排障、跟前沿</td><td>综合模拟卷 + 实验报告</td></tr>
+  </tbody>
+</table>
+<div class="tip">
+  <b>技巧</b>
+  把本表拍照贴在书桌，每完成一个阶段就在系统里做对应章节练习；当「数据分析」中该阶段章节条形图全部转绿，即标志该阶段真正通过。
+</div>
+<h2>1.11　常见误区与学习建议</h2>
+<ul>
+  <li><strong>误区</strong>：把"刷题"等同于"学会"。系统只是检索与自测工具，概念框架仍需教材与实验建立。</li>
+  <li><strong>误区</strong>：只做单选不做多选/判断。多选题最贴近综合能力，建议三者均衡练习。</li>
+  <li><strong>建议</strong>：以"掌握数"而非"已练数"为目标，后者容易制造虚假进度。</li>
+  <li><strong>建议</strong>：每周看一次「数据分析」，用第 7 章方法制定下周计划。</li>
+</ul>
+<div class="tip"><b>技巧</b>把"同一题做两遍"当成铁律——它直接决定"掌握"状态，是闭环生效的关键。</div>
+<h2>1.12　系统组件与一次作答的数据流</h2>
+<p>理解"作答"在系统内部的流转，能解释很多现象（为何刷新后还在、为何换浏览器丢失）：</p>
+<ol class="steps">
+  <li>界面触发 <code>Store.answer(qid, sel, ok)</code>。</li>
+  <li>更新内存中的作答/错题/掌握计数。</li>
+  <li>防抖（120 ms）后写入浏览器 <code>localStorage</code> 键 <code>sdn_learning_state_v1</code>。</li>
+  <li>若当前在「概览/数据分析」页，重算统计并刷新 SVG 图表。</li>
+</ol>
+<table>
+  <thead><tr><th style="width:34mm">组件</th><th>职责</th></tr></thead>
+  <tbody>
+    <tr><td>index.html</td><td>入口，按顺序加载脚本</td></tr>
+    <tr><td>assets/css/style.css</td><td>设计系统与主题变量</td></tr>
+    <tr><td>assets/js/store.js</td><td>状态、统计、持久化</td></tr>
+    <tr><td>assets/js/charts.js</td><td>SVG 图表绘制</td></tr>
+    <tr><td>assets/js/app.js</td><td>路由与各视图逻辑</td></tr>
+    <tr><td>data/*.js</td><td>题库（随页面加载）</td></tr>
+    <tr><td>localStorage</td><td>本机学习记录</td></tr>
+  </tbody>
+</table>
+<h2>1.13　本章要点速查卡</h2>
+<ul class="tight">
+  <li>系统定位：课前/课后自学 + 教师诊断 + 课程题库三位一体。</li>
+  <li>技术特征：纯静态前端、零依赖、数据存本机 localStorage。</li>
+  <li>题库规模：10 章 344 题、219 知识点标签、全带解析。</li>
+  <li>核心规则：同一题累计答对 ≥2 次且不在错题本 → "已掌握"。</li>
+  <li>教学理念：岗课赛证融通，三轮复习法闭环。</li>
+</ul>
+<h2>1.14　系统与其他教学资源的配合</h2>
+<p>系统不是孤岛，与三类资源构成"教材—实验—系统"的黄金三角：</p>
+<table>
+  <thead><tr><th style="width:26mm">资源</th><th>角色</th><th>与系统的衔接</th></tr></thead>
+  <tbody>
+    <tr><td>教材</td><td>建立概念框架与推演</td><td>系统负责检索与自测，填补"遗忘曲线"</td></tr>
+    <tr><td>实验</td><td>动手形成肌肉记忆</td><td>实验后到系统按标签巩固（附录 F）</td></tr>
+    <tr><td>系统</td><td>即时反馈与学情可见</td><td>把教材/实验成果沉淀为可考核数据</td></tr>
+  </tbody>
+</table>
+<div class="note"><b>说明</b>三者缺一不可：只看书不会用，只做实验记不牢，只刷题不懂原理。建议节奏：<em>教材建框架 → 实验练手 → 系统查漏</em>。</div>
+</section>

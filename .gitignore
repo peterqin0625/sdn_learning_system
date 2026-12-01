@@ -1,0 +1,9 @@
+# Git 仓库忽略项（不要把本地缓存与凭据提交到仓库）
+.git/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# 重要：任何 GitHub Token / 密码都不要写入仓库文件
+# 若误提交过密钥，请立刻到 GitHub 撤销该 Token 并重新生成

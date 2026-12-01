@@ -1,0 +1,234 @@
+<section>
+<h1>第9章　题库维护与二次开发</h1>
+
+<p class="lead">本章面向教师与开发者：讲清数据文件结构、题目字段规范、增删题步骤、校验脚本、样式定制、后端对接与平台嵌入。改完题库后，用本章方法可保证"不破坏系统、不出现坏题"。</p>
+
+<h2>9.1　数据文件结构</h2>
+<p>题库由 11 个 JS 文件组成，全部挂在全局 <code>window.SDN_BANK</code> 上：</p>
+<pre><code>data/
+├── bank.js        # 索引：meta（元信息）+ chapters（10 章）+ _push 辅助
+├── bank_c01.js    # 第 1 章题目（window.SDN_BANK.questions.push(...)）
+├── bank_c02.js
+└── ...           # 至 bank_c10.js</code></pre>
+<p><code>bank.js</code> 先定义 <code>window.SDN_BANK = { meta, chapters, questions: [] }</code>，各 <code>bank_cXX.js</code> 随后向 <code>questions</code> 数组 <code>push</code> 本章题目。<code>index.html</code> 按顺序加载这些文件，因此<strong>文件缺失或顺序错会导致题目丢失或页面报错</strong>。</p>
+
+<h2>9.2　题目字段规范</h2>
+<p>每道题是一个对象，必须包含以下字段（<code>ext</code> 可选）：</p>
+<table>
+  <thead><tr><th style="width:30mm">字段</th><th>类型</th><th>取值与约束</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>字符串</td><td>唯一编号，形如 <code>c03-012</code>，章号两位+题号三位</td></tr>
+    <tr><td><code>ch</code></td><td>字符串</td><td>所属章 id，<code>c01</code>～<code>c10</code>，须与 chapters 对应</td></tr>
+    <tr><td><code>type</code></td><td>字符串</td><td><code>single</code> / <code>multi</code> / <code>judge</code></td></tr>
+    <tr><td><code>diff</code></td><td>数字</td><td><code>1</code>基础 / <code>2</code>进阶 / <code>3</code>挑战</td></tr>
+    <tr><td><code>tag</code></td><td>字符串</td><td>单一知识点标签，建议取自既有标签体系</td></tr>
+    <tr><td><code>q</code></td><td>字符串</td><td>题干（纯文本，可含中文标点）</td></tr>
+    <tr><td><code>opts</code></td><td>数组</td><td>选项文本；单选/多选 ≥2；判断固定 2 项（正确/错误）</td></tr>
+    <tr><td><code>ans</code></td><td>数组</td><td>正确选项下标；单选长度 1，多选 ≥2，判断为 [0]/[1]</td></tr>
+    <tr><td><code>exp</code></td><td>字符串</td><td>解析，须含"为何对""为何错"与延伸</td></tr>
+    <tr><td><code>ext</code></td><td>对象</td><td>可选，扩展字段（如命令、RFC 引用）</td></tr>
+  </tbody>
+</table>
+
+<h3>9.2.1　一道完整题目的范例</h3>
+<pre><code>{
+  "id": "c03-012",
+  "ch": "c03",
+  "type": "single",
+  "diff": 2,
+  "tag": "Table-Miss",
+  "q": "当 OpenFlow 交换机收到一个不匹配任何流表项的报文时，默认行为是？",
+  "opts": ["直接丢弃", "转发给所有端口", "封装为 Packet-In 上报控制器", "缓存在本地等待老化"],
+  "ans": [2],
+  "exp": "匹配失败的报文触发 Table-Miss，交换机默认通过 Packet-In 消息将其发送给控制器由应用决策，这正是 SDN"控制集中"的体现。",
+  "ext": { "rfc": "RFC 7426", "cmd": "ovs-ofctl dump-flows" }
+}</code></pre>
+<div class="warn">
+  <b>注意</b>
+  <code>ans</code> 是<em>选项下标</em>（从 0 开始），不是字母。上例正确答案在数组第 3 项，对应下标 <code>2</code>。多选题 <code>ans:[0,2]</code> 表示第 1、3 项正确。下标越界会导致该题<strong>永远判错</strong>。
+</div>
+
+<h2>9.3　新增 / 修改题目步骤</h2>
+<ol class="steps">
+  <li>确定题目归属章，打开对应的 <code>data/bank_cXX.js</code>。</li>
+  <li>在 <code>push</code> 列表末尾追加一道符合 9.2 规范的对象。</li>
+  <li>编号递增且不重复（建议延续该章现有最大编号）。</li>
+  <li>保存后刷新页面（服务器模式无需清缓存），到「关于系统」核对总题数 +1。</li>
+  <li>运行校验脚本（9.4 节）确认无坏题。</li>
+</ol>
+
+<h2>9.4　题库校验脚本</h2>
+<p>系统根目录提供了 <code>docs/validate_bank.js</code>（Node.js 运行），对题库做完整性检查：题数统计、编号重复、<code>ans</code> 越界、缺解析、字段缺失、章节归属合法等。用法：</p>
+<pre><code>node docs/validate_bank.js</code></pre>
+<p>脚本输出通过项与错误清单；任何 ERROR 都应在分发前修复。其检查项与下表一一对应：</p>
+<table>
+  <thead><tr><th style="width:30mm">检查项</th><th>失败条件</th></tr></thead>
+  <tbody>
+    <tr><td>总数一致</td><td>累加各章题数 ≠ questions.length</td></tr>
+    <tr><td>编号唯一</td><td>存在重复 <code>id</code></td></tr>
+    <tr><td>下标合法</td><td><code>ans</code> 含超出 <code>opts</code> 范围的下标</td></tr>
+    <tr><td>字段完整</td><td>缺 <code>q/opts/ans/exp/tag/ch/type/diff</code> 之一</td></tr>
+    <tr><td>章节合法</td><td><code>ch</code> 不在 c01～c10</td></tr>
+    <tr><td>必带解析</td><td><code>exp</code> 为空</td></tr>
+  </tbody>
+</table>
+
+<h2>9.5　题型与难度编码</h2>
+<p>题型与难度均为受控枚举，请勿自造取值：</p>
+<ul>
+  <li>题型：<code>single</code> / <code>multi</code> / <code>judge</code>（对应单选/多选/判断）。</li>
+  <li>难度：<code>1</code> 基础、<code>2</code> 进阶、<code>3</code> 挑战（挑战题在题库与卡片中以 ★ 标注）。</li>
+</ul>
+<div class="note">
+  <b>说明</b>
+  「数据分析」的难度分布、题库的难度筛选都依赖这两个枚举。若写错（如 <code>diff:"中"</code>），会导致统计时该题被归入"未知"而漏算。
+</div>
+
+<h2>9.6　章节与知识点标签管理</h2>
+<p>新增章节需同步修改 <code>bank.js</code> 的 <code>chapters</code> 数组（含 <code>id/no/name/short/color/goal/hours</code>），否则新章题目会在统计与「章节练习」中落空。知识点标签鼓励复用既有 219 个，避免同一概念多种写法导致索引碎片化。</p>
+
+<h2>9.7　样式与主题定制</h2>
+<p>界面外观由 <code>assets/css/style.css</code> 顶部的 CSS 变量集中控制（颜色、字号、圆角等）。定制校色只需修改 <code>:root</code> 与 <code>[data-theme="dark"]</code> 下的变量，无需改动 JS。例如把主色从靛蓝改为校徽红：</p>
+<pre><code>:root{
+  --primary:#c8102e;     /* 修改主色 */
+  --primary-2:#9b0c23;
+}</code></pre>
+
+<h2>9.8　后端对接与数据上报</h2>
+<p>若需把学习记录集中到服务器（如班级学情平台），可在 <code>store.js</code> 的 <code>save()</code> 中增加上报逻辑。最小示例（需自建接口）：</p>
+<pre><code>// 在 save() 内追加（示意，非系统默认）
+if (navigator.onLine) {
+  fetch('/api/report', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ uid: state.user.name, snapshot: state })
+  }).catch(()=>{});
+}</code></pre>
+<div class="danger">
+  <b>警告</b>
+  对接后端涉及<em>个人信息离本机</em>，务必事先征得学生同意并做脱敏（如仅上报题号与对错，不上报姓名原文），符合数据合规要求（第 8.6 节）。
+</div>
+
+<h2>9.9　嵌入自有平台 / LMS</h2>
+<p>系统为纯前端，可整体作为静态资源嵌入学校已有平台（如 Moodle、门户）：把目录挂到站点子路径，用 <code>&lt;iframe&gt;</code> 引入 <code>index.html</code> 即可。注意：<code>iframe</code> 内 <code>localStorage</code> 与父页隔离，记录仍按"浏览器+源"保存，不会污染父平台数据。</p>
+
+<h2>9.10　版本管理建议</h2>
+<table>
+  <thead><tr><th style="width:34mm">实践</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>用 Git 管理</td><td>把 <code>data/</code> 纳入版本库，题目修改可回溯、可评审</td></tr>
+    <tr><td>编号语义化</td><td>保留 <code>cXX-NNN</code> 便于定位与跨版本迁移</td></tr>
+    <tr><td>改前校验</td><td>每次改完跑 <code>validate_bank.js</code>，CI 也可集成</td></tr>
+    <tr><td>灰度分发</td><td>新题先在教师机验证，再下发机房</td></tr>
+  </tbody>
+</table>
+<h2>9.11　完整示例：新增一道题</h2>
+<p>在第 4 章（控制器）追加一道关于 ONOS 的多选题，演示全流程。</p>
+<h3>① 在原文件末尾追加</h3>
+<pre><code>// 在 data/bank_c04.js 的 _push([ ... ]) 数组末尾加：
+{
+  "id": "Q4099",            // 新编号，避免与既有重复
+  "ch": "c04",
+  "type": "multi",
+  "diff": 2,
+  "tag": "ONOS",
+  "q": "关于 ONOS 控制器的下列说法，正确的有（　）。",
+  "opts": ["采用分布式核心实现高可用",
+           "通过北向 REST/CLI 供应用调用",
+           "仅支持 OpenFlow 一种南向协议",
+           "应用以 bundle 形式加载"],
+  "ans": [0,1,3],           // 第1/2/4 项正确
+  "exp": "ONOS 以分布式架构保证控制平面高可用，北向提供 REST 与 CLI，南向不仅支持 OpenFlow 还支持 NETCONF 等，应用以 OSGi bundle 加载。"
+}</code></pre>
+<h3>② 校验</h3>
+<pre><code>node docs/validate_bank.js
+# 期望输出：总题数 345，ERROR: 0</code></pre>
+<h3>③ 验证</h3>
+<p>刷新页面 →「关于系统」总题数变 345 →「题库浏览」搜"ONOS"可见新题。</p>
+
+<h2>9.12　题库 JSON Schema 速查</h2>
+<p>供二次开发或自动化工具校验使用的最小 Schema（节选关键约束）：</p>
+<pre><code>{
+  "type":"object",
+  "required":["id","ch","type","diff","tag","q","opts","ans","exp"],
+  "properties":{
+    "id":{"type":"string","pattern":"^c\\d{2}-\\d{3}$"},
+    "ch":{"enum":["c01".."c10"]},
+    "type":{"enum":["single","multi","judge"]},
+    "diff":{"type":"integer","enum":[1,2,3]},
+    "opts":{"type":"array","minItems":2},
+    "ans":{"type":"array","minItems":1},
+    "exp":{"type":"string","minLength":4}
+  }
+}</code></pre>
+
+<h2>9.13　常见改题错误与后果</h2>
+<table>
+  <thead><tr><th style="width:40mm">错误</th><th>后果</th><th>预防</th></tr></thead>
+  <tbody>
+    <tr><td><code>ans</code> 下标越界</td><td>该题永远判错</td><td>validate_bank.js 检出</td></tr>
+    <tr><td>编号重复</td><td>统计归并、定位混乱</td><td>validate_bank.js 检出</td></tr>
+    <tr><td>题型写错（如 judge 写 single）</td><td>选项数校验告警</td><td>规范 9.2 节</td></tr>
+    <tr><td>漏写 <code>exp</code></td><td>无解析，违反质量规范</td><td>validate_bank.js 检出</td></tr>
+    <tr><td>章节不在 c01–c10</td><td>章节练习/统计落空</td><td>校验 + bank.js 同步</td></tr>
+  </tbody>
+</table>
+<div class="warn">
+  <b>注意</b>
+  修改 <code>ans</code> 后，<em>已作答学生的历史记录不会自动修正</em>——旧记录按旧答案判定，可能出现"显示已掌握但新答案不同"。批量改答案前请通知学生重置该题状态或重做。
+</div>
+<h2>9.14　改题库误区与教师提示</h2>
+<ul>
+  <li><strong>误区</strong>：只改 c0X 文件忘了校验。务必跑 validate_bank.js。</li>
+  <li><strong>误区</strong>：改 ans 后不通知学生。旧记录按旧答案判定会矛盾。</li>
+  <li><strong>教师提示</strong>：题库纳入 Git，题目修改可评审、可回溯。</li>
+</ul>
+<h2>9.15　后端上报数据模型</h2>
+<p>若按 9.8 节对接后端，建议的轻量上报结构（与本地 <code>ans</code> 对齐）：</p>
+<pre><code>POST /api/report
+{
+  "uid": "2024xxxx",          // 脱敏学号
+  "snapshot": {
+    "answered": 200, "correct": 142,
+    "mastered": 96, "wrong": 38,
+    "byChapter": {"c01": {...}, "c03": {...}}
+  },
+  "ts": 1698000000
+}</code></pre>
+<div class="warn"><b>注意</b>上报只含统计聚合与题号，<em>不上传姓名原文与具体作答选择</em>，兼顾学情采集与隐私合规。</div>
+
+<h2>9.16　LMS 嵌入完整示例</h2>
+<p>将系统以 iframe 嵌入学校门户（路由与本地记录均隔离，互不污染）：</p>
+<pre><code>&lt;iframe src="https://sdn.example.edu.cn/index.html"
+        title="SDN 学习系统" width="100%" height="720"
+        style="border:0" allow="clipboard-write"&gt;&lt;/iframe&gt;</code></pre>
+<p>嵌入后学生记录仍按"浏览器+源"保存于各人设备；若门户统一身份认证，可把 <code>userName</code> 通过 URL 参数预填（需自行在 <code>app.js</code> 解析）。</p>
+<h2>9.17　本章要点速查卡</h2>
+<ul class="tight">
+  <li>数据文件：bank.js 索引 + bank_c01…c10.js 题目。</li>
+  <li>字段规范：id/ch/type/diff/tag/q/opts/ans/exp，ans 为下标。</li>
+  <li>改题后必跑 <code>node docs/validate_bank.js</code> 校验。</li>
+  <li>版本管理：题库纳入 Git，可评审可追溯。</li>
+  <li>改 ans 后通知学生，旧记录按旧答案判定会矛盾。</li>
+</ul>
+<h2>9.18　题库多语言与可访问性</h2>
+<p>若面向留学生或双语课程，可在不破坏结构的前提下做轻量国际化：</p>
+<ul>
+  <li>在题目对象增加 <code>ext.lang</code> 字段存放英文题干，界面按需切换显示。</li>
+  <li>章节 <code>name</code> 同时维护中英文，导航用 <code>short</code> 区分。</li>
+  <li>解析中的命令/RFC 本身是国际通用符号，无需翻译。</li>
+</ul>
+<div class="warn"><b>注意</b>若做双语，<code>ans</code> 下标不依赖语言，但须确保两种语言的选项顺序与答案一致，否则出现"同题不同答案"。</div>
+
+<h2>9.19　接入 LMS 的隐私审查清单</h2>
+<table>
+  <thead><tr><th style="width:40mm">审查项</th><th>要求</th></tr></thead>
+  <tbody>
+    <tr><td>个人信息</td><td>仅上报脱敏学号，不上传姓名原文</td></tr>
+    <tr><td>作答内容</td><td>上报聚合统计，不上传具体选项</td></tr>
+    <tr><td>告知同意</td><td>采集前告知学生并取得同意</td></tr>
+    <tr><td>最小必要</td><td>仅收集教学改进所需数据</td></tr>
+    <tr><td>可撤回</td><td>提供数据删除/导出通道</td></tr>
+  </tbody>
+</table>
+</section>
